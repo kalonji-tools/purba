@@ -1,0 +1,25 @@
+click: 82 modules, 0 names left out
+  main      26.78 MB (26.78 to 26.78)  screen 911db317, exit 0  holders 0
+  folder    46.44 MB (46.44 to 46.44)  screen 911db317, exit 0  holders 0
+  last line: 82 cases: 82 passed
+jinja: 24 modules, 0 names left out
+  main      26.07 MB (26.07 to 26.07)  screen 5311fb0b, exit 0  holders 0
+  folder    58.41 MB (58.41 to 58.41)  screen 5311fb0b, exit 0  holders 0
+  last line: 24 cases: 24 passed
+attrs: 26 modules, 0 names left out
+  main      47.39 MB (47.39 to 47.39)  screen d1cb1935, exit 0  holders 0
+  folder   103.56 MB (103.56 to 103.56)  screen d1cb1935, exit 0  holders 0
+  last line: 26 cases: 26 passed
+rich: 63 modules, 0 names left out
+  main      29.56 MB (29.56 to 29.56)  screen 3f913aaa, exit 0  holders 0
+  folder    61.96 MB (61.96 to 61.96)  screen 3f913aaa, exit 0  holders 0
+  last line: 63 cases: 63 passed
+pydantic: 261 modules, 40 names left out
+  main      52.04 MB (52.04 to 52.04)  screen 4a4a88e6, exit 0  holders 0
+  folder   110.03 MB (110.03 to 110.03)  screen 4a4a88e6, exit 0  holders 0
+  last line: 261 cases: 261 passed
+networkx: 269 modules, 0 names left out
+  main      41.07 MB (41.07 to 41.07)  screen 655258a2, exit 4  holders 0
+  folder    92.48 MB (92.48 to 92.48)  screen 655258a2, exit 4  holders 0
+      networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
+  last line: 268 cases: 267 passed, 1 blocked; 1 project error

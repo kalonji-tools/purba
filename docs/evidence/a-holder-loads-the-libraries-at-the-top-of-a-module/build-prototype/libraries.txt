@@ -1,0 +1,34 @@
+numpy                kept    screen same  exit 0
+pandas               kept    screen same  exit 0
+scipy                kept    screen same  exit 0
+matplotlib           refused screen same  exit 0  it registers a function for the end of the process, in PIL.Image
+matplotlib.pyplot    refused screen same  exit 0  it registers a function for the end of the process, in PIL.Image
+requests             refused screen same  exit 0  it registers a function for the end of the process, in certifi.core
+httpx                kept    screen same  exit 0
+aiohttp              kept    screen same  exit 0
+sqlalchemy           kept    screen same  exit 0
+django               kept    screen same  exit 0
+flask                kept    screen same  exit 0
+fastapi              kept    screen same  exit 0
+pydantic             kept    screen same  exit 0
+attrs                kept    screen same  exit 0
+click                kept    screen same  exit 0
+rich                 kept    screen same  exit 0
+jinja2               kept    screen same  exit 0
+yaml                 kept    screen same  exit 0
+lxml.etree           kept    screen same  exit 0
+PIL.Image            refused screen same  exit 0  it registers a function for the end of the process, in PIL.Image
+cryptography.fernet  kept    screen same  exit 0
+boto3                kept    screen same  exit 0
+redis                kept    screen same  exit 0
+celery               kept    screen same  exit 0
+hypothesis           kept    screen same  exit 0
+networkx             kept    screen same  exit 0
+sklearn              refused screen same  exit 0  it changes the environment
+trio                 kept    screen same  exit 0
+anyio                kept    screen same  exit 0
+coverage             kept    screen same  exit 0
+tqdm                 kept    screen same  exit 0
+freezegun            kept    screen same  exit 0
+zope.interface       kept    screen same  exit 0
+28 of 33 kept

@@ -65,14 +65,13 @@ sequenceDiagram
   zygote->>case: forks it for a test
   Note over purba: SIGKILL ends purba
   purba-->>guard: the pipe that only purba holds ends
+  purba-->>holder: its socket ends, so it ends after the zygote
   guard->>case: SIGTERM
   guard->>zygote: SIGTERM
-  guard->>holder: SIGTERM
   case->>case: undoes each stock
   opt each process still alive after 10 s
     guard->>case: SIGKILL
     guard->>zygote: SIGKILL
-    guard->>holder: SIGKILL
   end
 ```
 
@@ -80,7 +79,7 @@ The guard works in this way:
 
 - **It runs no Python, and blocks each signal that it can block, except SIGTSTP.** So a Ctrl-C does not end it. A Ctrl-Z stops it and its clock with the rest of the run.
 - **It reads a pipe whose write end only purba holds.** This pipe ends only when purba ends. The pipe of test names cannot show that purba ended, because purba closes it as each module ends ([`zygote.rs` L641-L644 at `70e222b2`](https://github.com/kalonji-tools/purba/blob/70e222b2/crates/execution/src/zygote.rs#L641-L644)).
-- **It holds the pid of each holder, the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** It holds the pid of each process that holds a `Shared` stock too, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says. When purba ended, the guard ends once it found none of them alive for 0.1 s. A zygote can fork as it ends, which is a judgement.
+- **It holds the pid of the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** It also holds that of the holder that loads a library. It holds the pid of each process that holds a `Shared` stock too, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says. The guard holds no pid of a holder that waits, because such a holder ends by itself once purba ended. When purba ended, the guard ends once it found none of them alive for 0.1 s. A zygote can fork as it ends, which is a judgement.
 - **When purba ended, the guard sends each of them SIGTERM, which each takes as a first interrupt.** [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says what a first interrupt does. After 10 s, the guard sends SIGKILL to each one still alive.
 - **Once it saw a process end, it sends that pid no signal again.** The operating system can give that pid to another process.
 
@@ -116,8 +115,8 @@ They check that the guard sends no signal to the pid of an ended process.
 
 It checks that the guard ends each case that runs side by side, after that case's own cleanup.
 
-No command checks the guard with a holder yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+It checks that each holder ends, as one loads a library and as a test runs.
+
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the guard in the module `process` of execution.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) gives the guard a second job.
 
