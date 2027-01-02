@@ -44,6 +44,11 @@ use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
 use directory::First;
 use task::Calls;
 
+/// Seeds each generator for the import of the library `name` in a holder.
+pub fn seed_library(py: Python<'_>, seed: u32, name: &str) -> PyResult<()> {
+    seeds::library(py, seed, name)
+}
+
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
 /// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
 /// process.
@@ -51,10 +56,12 @@ pub fn zygote(
     purba: &Purba<'_>,
     module: &Module,
     load: bool,
-    (tests_in, tests_out): (OwnedFd, OwnedFd),
-    (frames_in, frames_out): (OwnedFd, OwnedFd),
+    (tests_in, frames_out): (OwnedFd, OwnedFd),
+    held: bool,
 ) -> ! {
-    drop((tests_out, frames_in));
+    if held {
+        seeds::hold();
+    }
     // The life of the child unwinds a panic before it reaches this frame, so
     // the error goes on a copy of the pipe.
     let spare = frames_out.try_clone().map(File::from);
@@ -66,6 +73,7 @@ pub fn zygote(
             purba.limit,
             File::from(tests_in),
             File::from(frames_out),
+            held,
         );
     }))
     .err();
@@ -85,11 +93,15 @@ fn live_as_zygote(
     limit: Seconds,
     mut tests: File,
     mut frames: File,
+    held: bool,
 ) -> ! {
     let py = worker.py;
-    call_atexit(py, "_clear");
-    // A Python that refuses the handler dies at the ask, so its case has no undo.
-    drop(limit::arm(py));
+    // The first holder did both, and the functions of its libraries run as this process ends.
+    if !held {
+        call_atexit(py, "_clear");
+        // A Python that refuses the handler dies at the ask, so its case has no undo.
+        drop(limit::arm(py));
+    }
     see_debuggers(py);
     // Python can keep a descriptor of `/dev/urandom` as it imports `random`:
     // https://github.com/python/cpython/blob/v3.14.4/Python/bootstrap_hash.c#L329-L354
@@ -492,7 +504,7 @@ fn send(frames: &mut File, message: &Message) {
 }
 
 /// Calls `function` of the module `atexit`. Its error has no test to charge.
-fn call_atexit(py: Python<'_>, function: &str) {
+pub fn call_atexit(py: Python<'_>, function: &str) {
     drop(
         py.import("atexit")
             .and_then(|atexit| atexit.getattr(function))

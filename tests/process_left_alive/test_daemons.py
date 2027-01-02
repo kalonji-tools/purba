@@ -1,3 +1,5 @@
+# A statement above the imports, so that purba itself forks the zygote.
+TOP = None
 from daemons import stop_at_once
 
 

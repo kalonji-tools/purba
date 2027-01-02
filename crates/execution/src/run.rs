@@ -37,7 +37,8 @@ use crate::frame::{Message, Share};
 use crate::limit;
 use crate::outcome::{Next, Reading, Sent};
 use crate::process::{
-    Child, Forked, Held, Role, Timed, Wake, Wrote, fork, gone, lost, waiting, wake, write_to,
+    Child, Forked, Held, Holders, Role, Timed, Wake, Wrote, fork, gone, lost, waiting, wake,
+    write_to,
 };
 use crate::worker::{self, directory};
 use crate::{Module, Purba, interrupt, outcome, process};
@@ -210,12 +211,15 @@ pub fn hand<T: Clone + Display, B>(
             let mut shared = Shared::new(purba);
             let mut ran = false;
             let mut blocked = Vec::new();
-            for (module, tests) in modules {
-                if tests.is_empty() {
-                    continue;
-                }
+            let (modules, tests): (Vec<Module>, Vec<Vec<Test<T>>>) = modules
+                .into_iter()
+                .filter(|(_, tests)| !tests.is_empty())
+                .unzip();
+            let mut holders = Holders::new(purba, &modules);
+            for (index, tests) in tests.into_iter().enumerate() {
+                let module = &modules[index];
                 let path = module.path.clone();
-                match purba.zygote(&module, &mut ran, &shared) {
+                match purba.zygote(module, &mut ran, &shared, (&mut holders, index)) {
                     Started::Loaded(mut zygote, threads, wrote) => {
                         let (lined, interrupted) = (!threads.is_empty(), zygote.interrupted);
                         for error in threads {
@@ -232,7 +236,7 @@ pub fn hand<T: Clone + Display, B>(
                         run(
                             purba,
                             &mut zygote,
-                            &module,
+                            module,
                             tests,
                             &mut blocked,
                             &mut shared,
@@ -511,11 +515,19 @@ impl Purba<'_> {
     /// The module stops when purba cannot fork a zygote, when the load fails, or
     /// when a zygote ends before it is ready. `ran` turns true once the code of the
     /// module ran.
-    fn zygote(&self, module: &Module, ran: &mut bool, shared: &Shared) -> Started {
+    fn zygote(
+        &self,
+        module: &Module,
+        ran: &mut bool,
+        shared: &Shared,
+        (holders, index): (&mut Holders<'_>, usize),
+    ) -> Started {
+        let imported = holders.ready(self, index, &|| shared.leaves());
         if interrupt::kept(self.py) {
+            *ran |= imported;
             return Started::Unreached;
         }
-        let mut zygote = match self.forked(module, true, shared) {
+        let mut zygote = match self.forked(module, true, shared, (holders, index)) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -558,7 +570,7 @@ impl Purba<'_> {
         let (past, wrote) = self.ends(&mut zygote);
         threads.extend(past);
         drop(zygote);
-        let mut zygote = match self.forked(module, false, shared) {
+        let mut zygote = match self.forked(module, false, shared, (holders, index)) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -601,24 +613,30 @@ impl Purba<'_> {
     ///
     /// A project error when the operating system refused a pipe, the file for what the
     /// module writes or the fork, or when a debugger raised before it forked.
-    fn forked(&self, module: &Module, load: bool, shared: &Shared) -> Result<Zygote, Error> {
+    fn forked(
+        &self,
+        module: &Module,
+        load: bool,
+        shared: &Shared,
+        (holders, index): (&Holders<'_>, usize),
+    ) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         let wake = wake().map_err(fork_error)?;
         let held = directory::made_in_first("file", Held::open).map_err(Error::project)?;
         Held::starts();
+        holders.show(&held);
+        if let Some(child) = holders.zygote(self, index, load, [&tests_in, &frames_out], &held) {
+            let child = child.map_err(fork_error)?;
+            return Ok(Zygote::new(child, wake, tests_out, frames_in, held));
+        }
         match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
             Forked::Child => {
                 shared.leaves();
                 write_to(self.py, held);
-                worker::zygote(
-                    self,
-                    module,
-                    load,
-                    (tests_in, tests_out),
-                    (frames_in, frames_out),
-                )
+                drop((tests_out, frames_in));
+                worker::zygote(self, module, load, (tests_in, frames_out), false)
             }
             Forked::Parent(child) => Ok(Zygote::new(child, wake, tests_out, frames_in, held)),
         }

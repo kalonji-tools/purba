@@ -467,6 +467,18 @@ static STARTED: Mutex<Held> = Mutex::new(Held {
     mappings: None,
 });
 
+/// In a first holder: each library then meets the filters that it meets in a load, and a
+/// warning that it shows is a write.
+pub fn holds(py: Python<'_>) -> PyResult<()> {
+    warning::recorder(py);
+    filters::begin(py, "")
+}
+
+/// Whether a thread of this process raised since the last look.
+pub fn a_thread_raised(py: Python<'_>) -> bool {
+    thread::taken(py).is_some_and(|hook| !hook.get().take().is_empty())
+}
+
 /// Notes what this process holds as it starts, which [`shares`] compares with
 /// what it holds later. It also marks this process, as [`mark`] says.
 pub fn start() {

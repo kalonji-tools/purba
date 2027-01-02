@@ -18,7 +18,7 @@ mod readers;
 mod rewrite;
 
 pub use finder::{hidden, missing};
-pub use folders::{PYTHONPATH, folders};
+pub use folders::{PYTHONPATH, folders, place};
 pub use hooks::{Readings, Swallowed, Unread};
 pub use load::{Loaded, LoadedTest, Watched, load, load_shown};
 pub use readers::{Alone, Ends, Readers, Reads, Replaced, Stop, Verdict};

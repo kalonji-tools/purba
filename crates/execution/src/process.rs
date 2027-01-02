@@ -27,7 +27,10 @@ use crate::interrupt;
 mod clock;
 mod guard;
 mod held;
+mod holder;
 mod terminal;
+
+pub use holder::Holders;
 
 pub use clock::{ASK, Clock, Timed};
 pub use guard::Guard;
@@ -76,6 +79,8 @@ pub enum Role {
     Reader,
     /// It holds a shared stock, whose pid sits at this place of the page.
     Stock(usize),
+    /// It loads libraries, and forks zygotes and further holders.
+    Holder,
 }
 
 impl Role {
@@ -86,6 +91,7 @@ impl Role {
             Self::Test | Self::Replay => &page.test,
             Self::Reader => &page.reader,
             Self::Stock(at) => &page.stocks[at],
+            Self::Holder => &page.holder,
         }
     }
 }
@@ -103,6 +109,8 @@ pub struct Child {
     /// The action of `SIGCHLD` that the wait puts back, or `None` for a
     /// zygote, as `INHERITED` says.
     replaced: Option<libc::sigaction>,
+    /// The socket to the holder that forked it, for a zygote that purba did not fork.
+    holder: Option<std::os::fd::RawFd>,
     /// Whether the stand-in zygote of a test ended.
     #[cfg(test)]
     stand_in: Option<std::sync::Arc<AtomicBool>>,
@@ -126,7 +134,7 @@ pub struct Child {
 ///
 /// The operating system refused the fork, or the debugger raised before it forked.
 pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Forked> {
-    let of_purba = matches!(role, Role::Zygote | Role::Stock(_));
+    let of_purba = matches!(role, Role::Zygote | Role::Stock(_) | Role::Holder);
     let (action, replaced) = if of_purba {
         // Each fork of purba itself does this, since a program that calls `_main` twice can take
         // the signal between the runs.
@@ -137,7 +145,7 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
         (action, Some(action))
     };
     let forked = match role {
-        Role::Zygote | Role::Test => fork_followed(py, role, forking),
+        Role::Zygote | Role::Test | Role::Holder => fork_followed(py, role, forking),
         Role::Replay | Role::Reader | Role::Stock(_) => fork_unfollowed(py, role, forking),
     };
     let leads = |pid: libc::pid_t| {
@@ -150,6 +158,10 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
     match forked {
         Ok(None) => {
             restore(&action);
+            match role {
+                Role::Holder => keep_ring(),
+                _ => leave_ring(),
+            }
             if of_purba {
                 leave_purba();
             }
@@ -158,11 +170,15 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
         }
         Ok(Some(pid)) => {
             // The child can take a moment to put its own pid there.
-            role.of(page()).store(pid, Ordering::SeqCst);
+            // A holder can have taken its pid off again.
+            if !matches!(role, Role::Holder) {
+                role.of(page()).store(pid, Ordering::SeqCst);
+            }
             leads(pid);
             Ok(Forked::Parent(Child {
                 pid,
                 replaced,
+                holder: None,
                 #[cfg(test)]
                 stand_in: None,
             }))
@@ -183,6 +199,7 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
 /// the process ends.
 pub fn in_child() {
     guard::leave();
+    holder::leave_reply();
     // SAFETY: `OWN` is null, or points into the page of the run or into a static.
     let Some(kept) = (unsafe { OWN.load(Ordering::SeqCst).as_ref() }) else {
         return;
@@ -235,7 +252,36 @@ impl Child {
         if let Some(ended) = &self.stand_in {
             return ended.load(Ordering::SeqCst).then_some(0);
         }
+        if let Some(sock) = self.holder {
+            let told = || {
+                let end = page().zygote_end.load(Ordering::SeqCst);
+                (end >> 32 == u64::from(self.pid.unsigned_abs())).then_some(end as libc::c_int)
+            };
+            return told().or_else(|| {
+                // The holder died first. On Linux, purba then adopted the zygote.
+                if !holder::gone(sock) {
+                    return None;
+                }
+                told().or_else(|| {
+                    if cfg!(target_os = "linux") && exists(self.pid) {
+                        return wait(self.pid, libc::WNOHANG).unwrap_or(Some(libc::SIGKILL));
+                    }
+                    (!exists(self.pid)).then_some(libc::SIGKILL)
+                })
+            });
+        }
         wait(self.pid, libc::WNOHANG).unwrap_or(Some(0))
+    }
+
+    /// The zygote `pid`, which the holder at the other end of `sock` forked.
+    pub const fn held(pid: libc::pid_t, sock: std::os::fd::RawFd) -> Self {
+        Self {
+            pid,
+            replaced: None,
+            holder: Some(sock),
+            #[cfg(test)]
+            stand_in: None,
+        }
     }
 
     /// What [`Child::ended`] gives for a process that held a shared stock. Once that ended,
@@ -255,6 +301,7 @@ impl Child {
         Self {
             pid: 0,
             replaced: None,
+            holder: None,
             stand_in: Some(ended),
         }
     }
@@ -383,9 +430,49 @@ fn child_ended_action() -> libc::sighandler_t {
 fn leave_purba() {
     WAKE.close();
     guard::leave();
+    holder::leave_purba();
     if INHERITED.get().is_some_and(|(_, masked)| *masked) {
         interrupt::change_mask(libc::SIG_BLOCK, &[libc::SIGCHLD]);
     }
+}
+
+/// The end to write of purba's wake, as a holder keeps it, or -1.
+static RINGS: AtomicI32 = AtomicI32::new(-1);
+
+/// In a new holder, before it closes its copy of purba's wake: keeps the end that rings it.
+fn keep_ring() {
+    if RINGS.load(Ordering::SeqCst) < 0 {
+        // SAFETY: `fcntl` gives a new descriptor, or -1.
+        let ring = unsafe {
+            let write = WAKE.write.load(Ordering::SeqCst);
+            libc::fcntl(write, libc::F_DUPFD_CLOEXEC, 3)
+        };
+        RINGS.store(ring, Ordering::SeqCst);
+    }
+}
+
+fn leave_ring() {
+    let ring = RINGS.swap(-1, Ordering::SeqCst);
+    if ring >= 0 {
+        // SAFETY: `ring` is open, and only `RINGS` held it.
+        unsafe { libc::close(ring) };
+    }
+}
+
+/// In a holder: tells purba that the zygote `pid` ended with `status`.
+pub fn zygote_ended(pid: libc::pid_t, status: libc::c_int) {
+    let end = u64::from(pid.unsigned_abs()) << 32 | u64::from(status.cast_unsigned());
+    page().zygote_end.store(end, Ordering::SeqCst);
+    // SAFETY: `write` reads one byte of a live array.
+    unsafe {
+        let ring = RINGS.load(Ordering::SeqCst);
+        libc::write(ring, [0_u8].as_ptr().cast(), 1)
+    };
+}
+
+/// In a holder that has its libraries: it only waits for purba now, so nothing signals it.
+pub fn idle() {
+    page().takes_off(pid());
 }
 
 /// Lets `SIGCHLD` reach this thread, and says whether its mask held the signal. A

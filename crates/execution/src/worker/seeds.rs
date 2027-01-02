@@ -59,6 +59,7 @@ static NOW: Mutex<Now> = Mutex::new(Now {
     random_stays: false,
     numpy_stays: false,
     forks: 0,
+    of_libraries: (0, BTreeMap::new()),
 });
 
 /// What the process seeds from now.
@@ -77,6 +78,8 @@ struct Now {
     numpy_stays: bool,
     /// How many processes the tester's code forked.
     forks: u64,
+    /// What `built` and `kept` were as the holder forked this zygote.
+    of_libraries: (u64, BTreeMap<usize, (u64, Py<PyAny>)>),
 }
 
 impl Now {
@@ -113,6 +116,26 @@ fn of(key: u64, index: u64) -> u128 {
     u128::from(key) << 64 | u128::from(index)
 }
 
+/// Seeds for the import of the library `name` in a holder, under the seed `run`. Each
+/// generator that the library builds with no seed stays kept, as in a load.
+pub fn library(py: Python<'_>, run: u32, name: &str) -> PyResult<()> {
+    let own = python(py)?;
+    let key = key(run.into(), &[b"a library", name.as_bytes()]);
+    {
+        let mut now = now();
+        now.key = key;
+        // No file has an empty name.
+        now.loading = Some(String::new());
+    }
+    seed_each(py, own, key)
+}
+
+/// In a zygote that a holder forked: the load starts from what the libraries built.
+pub fn hold() {
+    let mut now = now();
+    now.of_libraries = (now.built, std::mem::take(&mut now.kept));
+}
+
 /// Seeds for the load of `module`, a path from the root whose file is at
 /// `file`, under the seed `run`.
 ///
@@ -126,8 +149,11 @@ pub fn load(py: Python<'_>, run: u32, module: &Path, file: &Path) -> PyResult<()
         let mut now = now();
         now.key = key;
         now.loading = Some(file.to_string_lossy().into_owned());
-        now.built = 0;
-        now.kept.clear();
+        now.built = now.of_libraries.0;
+        let kept = now.of_libraries.1.iter();
+        now.kept = kept
+            .map(|(at, (index, weak))| (*at, (*index, weak.clone_ref(py))))
+            .collect();
         now.random_stays = false;
         now.numpy_stays = false;
     }

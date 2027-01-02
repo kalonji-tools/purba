@@ -36,6 +36,8 @@ pub struct Module {
     path: FromRoot,
     rewrite: Rewrite,
     lets: LoadLets,
+    /// The name of each import above each other statement, in order.
+    top: Vec<String>,
 }
 
 /// What lets a module load, by a suppression for the whole module.
@@ -58,7 +60,15 @@ impl Module {
                 warnings: false,
                 ignored_exceptions: false,
             },
+            top: Vec::new(),
         }
+    }
+
+    /// The module, which imports `top` above each other statement.
+    #[must_use]
+    pub fn importing(mut self, top: Vec<String>) -> Self {
+        self.top = top;
+        self
     }
 
     /// The module, with a suppression of `unexpected-warning` for the whole

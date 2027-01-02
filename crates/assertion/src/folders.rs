@@ -93,6 +93,15 @@ pub struct Place {
     pub name: String,
 }
 
+/// The base folder, the package and the name of the test module at `path`.
+///
+/// # Errors
+///
+/// Python could not read the name of a folder.
+pub fn place(py: Python<'_>, path: &Path) -> PyResult<(PathBuf, String, String)> {
+    Place::of(py, path).map(|place| (place.base, place.package, place.name))
+}
+
 impl Place {
     /// The place of the module at `path`, by the rule of pytest:
     /// <https://github.com/pytest-dev/pytest/blob/9.2.0/src/_pytest/pathlib.py#L873-L887>

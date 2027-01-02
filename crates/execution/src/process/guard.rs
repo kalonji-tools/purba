@@ -5,7 +5,7 @@
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsRawFd, IntoRawFd, RawFd};
 use std::ptr;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicU64, AtomicUsize, Ordering};
 
 use super::clock::{Clock, TURN, Timed};
 use super::{exists, kill, signal, wait};
@@ -26,7 +26,7 @@ const EMPTY: u32 = 10;
 pub const STOCKS: usize = 64;
 
 /// How many pids [`Page::now`] gives: those of the stocks come last.
-const PIDS: usize = 3 + STOCKS;
+const PIDS: usize = 4 + STOCKS;
 
 /// What the processes of a run share: the pid of each one but the guard, or 0, the page of
 /// the run whose test runs this one, the first interrupt, the clocks of their time limits,
@@ -42,6 +42,11 @@ pub struct Page {
     pub test: AtomicI32,
     /// The process that reads one expectation alone now.
     pub reader: AtomicI32,
+    /// The holder that imports a library now. A holder that waits is not here, since it
+    /// ends once purba closes its socket.
+    pub holder: AtomicI32,
+    /// The pid and the wait status of the last zygote that a holder took the status of.
+    pub zygote_end: AtomicU64,
     /// Each process that holds a shared stock. It leads a process group of its own.
     pub stocks: [AtomicI32; STOCKS],
     /// The place in `stocks` of the one whose `start` or `fingerprint` runs now, or `STOCKS`.
@@ -69,6 +74,8 @@ impl Page {
             zygote: AtomicI32::new(0),
             test: AtomicI32::new(0),
             reader: AtomicI32::new(0),
+            holder: AtomicI32::new(0),
+            zygote_end: AtomicU64::new(0),
             stocks: [const { AtomicI32::new(0) }; STOCKS],
             calls: AtomicUsize::new(STOCKS),
             clocks: [const { Clock::none() }; 5],
@@ -89,7 +96,7 @@ impl Page {
     /// before it forks a further reader.
     pub fn now(&self) -> [libc::pid_t; PIDS] {
         let mut pids = [0; PIDS];
-        let each = [&self.test, &self.zygote, &self.reader];
+        let each = [&self.test, &self.zygote, &self.reader, &self.holder];
         for (pid, at) in pids.iter_mut().zip(each.into_iter().chain(&self.stocks)) {
             *pid = at.load(Ordering::SeqCst);
         }
@@ -120,6 +127,7 @@ impl Page {
         };
         off(&self.zygote);
         off(&self.reader);
+        off(&self.holder);
         for stock in &self.stocks {
             off(stock);
         }

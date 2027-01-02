@@ -3,7 +3,7 @@
 //! the zygote forks inherits it. purba reads it after each case, and then empties it.
 
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, RawFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{FileExt, MetadataExt};
@@ -48,6 +48,21 @@ impl Held {
     /// A new file in `folder`.
     pub fn open(folder: &Path) -> io::Result<Self> {
         unnamed(folder).map(|file| Self(Arc::new(file)))
+    }
+
+    /// The file that purba sent to a holder.
+    pub fn of(file: File) -> Self {
+        Self(Arc::new(file))
+    }
+
+    /// Writes a text that `CPython` showed elsewhere.
+    pub fn write(&self, text: &str) {
+        drop((&*self.0).write_all(text.as_bytes()));
+        page().by_cpython.store(true, Ordering::SeqCst);
+    }
+
+    pub fn fd(&self) -> RawFd {
+        self.0.as_raw_fd()
     }
 
     /// Says that a case or a load writes from now on.
@@ -155,6 +170,29 @@ pub fn write_to(py: Python<'_>, held: Held) {
             .getattr("stdout")?
             .call_method("reconfigure", (), Some(&lines))
     }));
+}
+
+/// In a zygote that a holder forked: `held` takes the place of the file of the holder. The
+/// holder has the empty stdin already, and knows whether purba's was a terminal.
+pub fn write_on(held: Held) {
+    let mut own = OWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if own.is_some() {
+        held.takes(&[libc::STDOUT_FILENO, libc::STDERR_FILENO]);
+        *own = held.inode().map(|file| (held, file));
+    }
+}
+
+/// What the held file of this process holds, which it then holds no more.
+pub fn taken() -> String {
+    let own = OWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut bytes = Vec::new();
+    if let Some((held, _)) = own.as_ref() {
+        if let Some(mut text) = held.text() {
+            drop(text.read_to_end(&mut bytes));
+        }
+        held.empty();
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// In a replay, and in a process that reads an expectation alone: nothing shows what it
