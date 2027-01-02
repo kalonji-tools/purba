@@ -7,7 +7,7 @@ The code is in `crates/execution/src/run.rs` and `run/tree.rs`, on `main` at `ff
 It has two states:
 
 - `fa8b6e7a` prints one line for each file, with the cases that ran at the file's last change, as the record says.
-- The commit after it prints one line for the files that the same cases ran beside. A file that was made names the cases that ran as it was made, and a file with no such case names those of its last change. `PROTO_1974_EACH=1` printed one line for each file there. Later commits read `PROTO_1974_FORM=each` instead, or `deed` for one line for each of made, changed and removed.
+- The commit after it prints one line for the files that the same cases ran beside. A file that was made names the cases that ran as it was made, and a file with no such case names those of its last change. `PROTO_1974_EACH=1` printed one line for each file there. Later commits read `PROTO_1974_FORM=each` instead, or `deed` for one line for each of made, changed and removed. The commit after `9b66e6cb` adds `folder`: one line for each folder and each of made, changed and removed. There, the files of a folder that the cases made or removed whole share the line of that folder, with those of each folder below it. That commit also changes the words of a line for several files, in each shape: `delete the files`, `put the files back` and `which tests`.
 
 `PROTO_1974_CLOCKS=1` prints, for each file, whom its birth time and each way to read a start name.
 

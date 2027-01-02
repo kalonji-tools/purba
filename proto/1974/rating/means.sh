@@ -2,7 +2,7 @@
 # means.sh [round-2]
 # Reads the tables of ratings/rater<n>.md, turns each letter into its form with KEY.txt, and prints the means.
 set -euo pipefail
-files="invoices labels stock mine"; [ "${1:-}" = round-2 ] && files="invoices site stock mine"
+files="invoices labels stock mine"; [ "${1:-}" = round-2 ] && files="invoices labels stock site packages mine"
 cd "$(dirname "$0")/${1:-.}/ratings"
 for n in 1 2 3; do
     key=$(sed -n "s/^rater$n .* = //p" ../KEY.txt)

@@ -53,6 +53,23 @@ fn born_at(met: &Metadata) -> Option<Stamp> {
     ))
 }
 
+/// The folder that stands for `path` in a line: the topmost one below `run` that holds no file
+/// of `other`, the walk of the other side, or else the folder of `path`. So the files of a
+/// folder that a test made or removed whole share a line.
+fn folder_of<'a>(path: &'a Path, run: &'a Path, other: &BTreeMap<&Path, &Seen>) -> &'a Path {
+    let folders = path.ancestors().skip(1).take_while(|folder| *folder != run);
+    let holds = |folder: &Path| {
+        let mut from = other.range(folder..);
+        from.next()
+            .is_some_and(|(file, _)| file.starts_with(folder))
+    };
+    folders
+        .filter(|folder| !holds(folder))
+        .last()
+        .or_else(|| path.parent())
+        .unwrap_or(run)
+}
+
 /// Probe only: what `clock` says.
 pub fn clock(clock: libc::clockid_t) -> Stamp {
     let mut time = libc::timespec {
@@ -230,9 +247,9 @@ impl Tree {
         let passed: Vec<_> = before.passed.iter().chain(&self.last.passed).collect();
         let (was, is) = (known(&before, &passed), known(&self.last, &passed));
         // The deed, the cases that ran then, and each file of both.
-        let mut found: Vec<(usize, Vec<&str>, Vec<String>)> = Vec::new();
-        // The three shapes that a blind rating scores: a line for each file, for the files of
-        // the same cases, or for all the files of one deed.
+        let mut found: Vec<(usize, Vec<&str>, Vec<String>, &Path)> = Vec::new();
+        // The shapes that a blind rating scores: a line for each file, for the files of the same
+        // cases, for the files of one folder, or for all the files of one deed.
         let form = std::env::var("PROTO_1974_FORM").unwrap_or_default();
         for path in was
             .keys()
@@ -260,12 +277,19 @@ impl Tree {
             // A later case can write a file that an earlier one made.
             let born = during(met.as_ref().filter(|_| deed == 0).and_then(born_at));
             let ran = if born.is_empty() { during(at) } else { born };
+            let folder = folder_of(path, &self.folder, if deed == 0 { &was } else { &is });
             let path = path.strip_prefix(&self.folder).unwrap_or(path);
             let path = path.display().to_string();
-            match found.iter_mut().find(|(did, names, _)| {
-                form != "each" && *did == deed && (*names == ran || form == "deed")
+            match found.iter_mut().find(|(did, names, _, its)| {
+                *did == deed
+                    && match form.as_str() {
+                        "each" => false,
+                        "deed" => true,
+                        "folder" => *its == folder,
+                        _ => *names == ran,
+                    }
             }) {
-                Some((_, names, paths)) => {
+                Some((_, names, paths, _)) => {
                     paths.push(path);
                     *names = spans
                         .iter()
@@ -273,23 +297,27 @@ impl Tree {
                         .filter(|name| names.contains(name) || ran.contains(name))
                         .collect();
                 }
-                None => found.push((deed, ran, vec![path])),
+                None => found.push((deed, ran, vec![path], folder)),
             }
         }
         found
             .into_iter()
-            .map(|(deed, ran, paths)| {
+            .map(|(deed, ran, paths, folder)| {
                 let one = paths.len() == 1;
                 let (did, back) = match (deed, one) {
                     (0, true) => ("was made", "delete it"),
-                    (0, false) => ("were made", "delete them"),
+                    (0, false) => ("were made", "delete the files"),
                     (1, true) => ("changed", "put it back"),
-                    (1, false) => ("changed", "put them back"),
+                    (1, false) => ("changed", "put the files back"),
                     (_, true) => ("was removed", "put it back"),
-                    (_, false) => ("were removed", "put them back"),
+                    (_, false) => ("were removed", "put the files back"),
                 };
                 let more = match paths.len().saturating_sub(NAMED) {
                     0 => String::new(),
+                    more if form == "folder" && folder != self.folder => {
+                        let folder = folder.strip_prefix(&self.folder).unwrap_or(folder);
+                        format!(" and {more} more in {}/", folder.display())
+                    }
                     more => format!(" and {more} more"),
                 };
                 let named = paths[..paths.len().min(NAMED)].join(", ");
@@ -297,10 +325,15 @@ impl Tree {
                     [] => String::new(),
                     _ => format!(" while {} ran", ran.join(", ")),
                 };
-                let (saw, them) = (DEEDS[deed][0], if one { "it" } else { "them" });
+                let (tests, them) = if one {
+                    ("test", "it")
+                } else {
+                    ("tests", "them")
+                };
+                let saw = DEEDS[deed][0];
                 format!(
                     "{named}{more} {did}{ran}: {back}, then run with --cases-at-once 1 to see \
-                     which test {saw} {them}"
+                     which {tests} {saw} {them}"
                 )
             })
             .collect()

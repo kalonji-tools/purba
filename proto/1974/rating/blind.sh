@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# shortcut: throwaway blind folders of #1974. Each rater gets five copies of the tests, U to Y, one for each runner, in a drawn order.
+# shortcut: throwaway blind folders of #1974. Each rater gets a copy of the tests for each runner, from U on, in a drawn order.
 # It draws again until no shape comes before another one for all three raters.
 # Each run starts from a fresh copy of the letter's folder, so a file that one run leaves does not reach the next.
-# Usage: blind.sh <folder to build> <venv of purba> <venv of pytest, oxitest and pyte>
+# Usage: blind.sh <folder to build> <venv of purba> <venv of pytest, oxitest and pyte> <folder for KEY.txt> <shape>...
+# Round 1 ran the script of 9b66e6cb.
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); to=$1 purba=$2/bin other=$3/bin
+here=$(cd "$(dirname "$0")" && pwd); to=$1 purba=$2/bin other=$3/bin key=$4/KEY.txt shapes=("${@:5}")
 [ ! -e "$to" ] || { echo "$to exists"; exit 1; }
 mkdir -p "$to/runners"; cp "$here/screen.py" "$to/runners/screen.py"
-letters=(U V W X Y) shapes=(each tests deed)
+letters=(U V W X Y Z); letters=("${letters[@]:0:${#shapes[@]}+2}")
 mixed() { # whether each shape of $@ comes before each other one for one or two of the three
     local a b before order
     for a in "$@"; do for b in "$@"; do
@@ -20,7 +21,7 @@ while :; do
     forms=(); for _ in 1 2 3; do forms+=("$(shuf -e "${shapes[@]}" pytest oxi | paste -sd' ')"); done
     mixed "${shapes[@]}" && break
 done
-for rater in 1 2 3; do echo "rater$rater ${letters[*]} = ${forms[rater - 1]}"; done >"$here/KEY.txt"
+for rater in 1 2 3; do echo "rater$rater ${letters[*]} = ${forms[rater - 1]}"; done >"$key"
 command_of() {
     case $1 in
         pytest) echo 'default=(pytest "$file")' ;;
