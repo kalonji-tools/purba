@@ -27,7 +27,7 @@ A tester whose import fails needs to know which folder to add.
 **purba says where it finds a module that a test fails to import.**
 Python's line names neither a folder nor a change.
 
-- **When Python finds no module that a test module imports, purba looks for that module in the root and in each folder of the root.** The import can sit in the test module, in a helper or in an `__init__.py`. Where purba finds no such module, the line is Python's line alone.
+- **When Python finds no module that a test module imports, purba looks for that module in the root and in each folder of the root.** The import can sit in the test module, in a helper or in an `__init__.py`. Where purba finds no such module, the line holds Python's words alone.
 - **The folder nearest to the root wins, and then the first by name.** So `src` wins over `build/lib`, and `lib` wins over `src`. The root shows as `.`.
 - **purba looks for a file or a package with the name of the missing module.** A folder with no `__init__.py` is no match for the first part of the name, though Python would take it as a namespace package. The search does not enter:
   - a package, since `src/shop/yaml.py` is `shop.yaml` and not `yaml`;
@@ -42,15 +42,15 @@ Python's line names neither a folder nor a change.
 **Downside:**
 
 - **The second rating did not tell `found mypkg in src` from `src/mypkg is in the root`.** Both versions got the top score for `src/mypkg` and for loguru, as [`issuecomment-8118808795.md` L16, L18, L36](../evidence/purba-says-where-it-finds-a-module-that-a-test-fails-to-import/import-line-fixes-rating/issuecomment-8118808795.md) say.
-- **A module that a package lacks gets Python's line alone.** Where Python found a package `shop`, purba looks for no other `shop`.
+- **A module that a package lacks gets Python's words alone.** Where Python found a package `shop`, purba looks for no other `shop`.
 - **An import that fails in the body of a test gets Python's line alone.** The test module loaded, so the test raised.
-- **The search follows no symbolic link to a folder.** When `src` is a link to a folder outside the root, the tester reads Python's line alone.
+- **The search follows no symbolic link to a folder.** When `src` is a link to a folder outside the root, the tester reads Python's words alone.
 - **The search reads each folder of the root until it finds the module.** It runs once for each test module that lacks one.
 - **Of real projects, the ratings scored the line only on a port of loguru,** as [`issuecomment-8117396563.md` L43](../evidence/purba-says-where-it-finds-a-module-that-a-test-fails-to-import/import-words-rating/issuecomment-8117396563.md) and [`issuecomment-8118808795.md` L35](../evidence/purba-says-where-it-finds-a-module-that-a-test-fails-to-import/import-line-fixes-rating/issuecomment-8118808795.md) say.
 
 ## Confirmation
 
-`mise run test:wheel` runs `tests/imports.bats`, which checks the line, and when Python's line stays alone.
+`mise run test:wheel` runs `tests/imports.bats`, which checks the line, and when Python's words stay alone.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives the search to assertion.
 
 [How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decided this record.

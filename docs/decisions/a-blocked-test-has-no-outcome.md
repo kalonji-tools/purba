@@ -65,8 +65,7 @@ test_c.py::test_two blocked: the module's process died by SIGKILL
 ## Confirmation
 
 `mise run test:rust` checks the lines and the count when a module does not load, and when a test's own error blocks it.
-`mise run test:wheel` checks them on the installed `purba`.
-No command checks the `at` line under the project error yet. [A load that raised names the top-level line where it stopped, and the frame that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#confirmation) says what builds the `at` line.
+`mise run test:wheel` checks them on the installed `purba`, with the `at` line under the project error. [A load that raised names the top-level line where it stopped, and the frame that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#decision-outcome) decides that line.
 On the `fault` wheel, `mise run test:wheel` checks that a test that a panic stops counts as blocked.
 
 ## Evidence
