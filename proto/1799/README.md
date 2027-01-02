@@ -20,6 +20,7 @@ It builds on `main` at `4fab1265`, and answers where purba imports the standard 
 | `edges.txt` | `edges.sh` | 16 scenes that an early import could change |
 | `same-3.14.txt` | `PLANT=approx/test_far.py same.sh 3.14` | purba's own test modules, with and without the import |
 | `own-proto-3.14-purba.txt` | `PURBA_PROTO_AT=purba own.sh proto-3.14` | what the cases of purba's own test modules still open |
+| `left-3.14.txt` | `left.py` on the folder of `own.sh` | the same, for the 144 runs that exit 0 alone |
 
 `wheel.sh` builds the wheels. In `bench-*.txt`, `purba failure` also holds `traceback`, `textwrap` and the data of `sysconfig`.
 All of it ran on Linux on 2027-01-02, while another session used the machine. Nothing ran on a Mac.

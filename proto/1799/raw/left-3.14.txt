@@ -1,0 +1,22 @@
+runs that exit 0, by folder (clean/all): approx 1/1  async_case 3/3  case 10/10  case_refused 4/4  cases_at_once 2/4  debugger 12/14  expect_raise 1/1  fault 4/4  file_changed_in_tree 1/1  filters 1/3  framework 1/1  held_output 6/7  ignored_exception 1/1  not_repeatable 0/1  optimize 2/2  process_left_alive 7/8  replay_to_the_end 5/7  shared_stock 0/4  skip_if 1/1  stock 6/7  stock_reading 5/5  strictness 29/31  suppress 1/1  swallowed_expectation 3/4  temporary_directory 11/13  timeout 2/2  unexpected_warning 2/2  use 2/2
+  cases_at_once/test_loads_loop.py: 60: own __future__ _colorize _py_warnings asyncio/__init__ asyncio/base_events asyncio
+  cases_at_once/test_loads_process.py: 13: own _py_warnings contextlib fnmatch glob importlib/_abc locale pathlib/__init__
+  debugger/test_reload.py: 10: debugger _py_warnings bdb contextlib fnmatch glob importlib/_abc pathlib/__init__ pathlib/_
+  debugger/test_runs_purba.py: 4: debugger glob pathlib/__init__ pathlib/_os
+  filters/test_busy.py: 1: quiet_all
+  filters/test_careful.py: 3: made quiet_all warnings
+  held_output/test_load_again_warns.py: 4: _py_warnings contextlib importlib/_abc warnings
+  not_repeatable/test_suppressed.py: 8: __future__ _colorize _sysconfigdata__linux_x86_64-linux-gnu codeop copy dataclasses textwrap traceback
+  process_left_alive/test_thread_daemon.py: 13: daemons _py_warnings contextlib fnmatch glob importlib/_abc locale pathlib
+  replay_to_the_end/test_load_writes.py: 8: _py_warnings contextlib fnmatch glob importlib/_abc pathlib/__init__ pathlib/_os warnings
+  replay_to_the_end/test_quiet.py: 8: __future__ _colorize _sysconfigdata__linux_x86_64-linux-gnu codeop copy dataclasses textwrap traceback
+  shared_stock/test_apart.py: 4: _compat_pickle encodings/idna pickle stringprep
+  shared_stock/test_first.py: 2: _compat_pickle pickle
+  shared_stock/test_keys.py: 2: _compat_pickle pickle
+  shared_stock/test_second.py: 2: _compat_pickle pickle
+  stock/test_fork.py: 8: __future__ _colorize _sysconfigdata__linux_x86_64-linux-gnu codeop copy dataclasses textwrap traceback
+  strictness/test_ignored_exception_suppressed.py: 12: __future__ _colorize _sysconfigdata__linux_x86_64-linux-gnu codeop copy dataclasses fnmatch glob pathlib/__init__ pathlib/_os textwrap traceback
+  strictness/test_task_raised_suppressed.py: 5: _sysconfigdata__linux_x86_64-linux-gnu fnmatch glob pathlib/__init__ pathlib/_os
+  swallowed_expectation/test_known.py: 12: __future__ _colorize _sysconfigdata__linux_x86_64-linux-gnu codeop copy dataclasses fnmatch glob pathlib/__init__ pathlib/_os textwrap traceback
+  temporary_directory/test_late.py: 9: bz2 compression/__init__ compression/_common/__init__ compression/_common/_streams compression/zstd/__init__ compression/zstd/_zstdfile lzma shutil te
+  temporary_directory/test_own.py: 33: _py_warnings _weakrefset bisect bz2 collections/__init__ compression/__init__ compression/_common/__init__ compression/_common/_streams compression/zs
