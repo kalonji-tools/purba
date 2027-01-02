@@ -232,10 +232,8 @@ impl Process {
                 continue;
             }
             ended = ended.or_else(|| self.child.stock_ended());
-            if self
-                .wake
-                .wait(self.frames.as_ref(), if ended.is_some() { 0 } else { -1 })
-            {
+            let limit = if ended.is_some() { 0 } else { -1 };
+            if !self.wake.wait([self.frames.as_ref()], limit).is_empty() {
                 let mut chunk = [0; 8192];
                 match self.frames.as_mut().map(|frames| frames.read(&mut chunk)) {
                     Some(Ok(length @ 1..)) => self.bytes.extend_from_slice(&chunk[..length]),
@@ -247,7 +245,7 @@ impl Process {
                 break Err(status);
             }
         };
-        (heard, limit::taken(Timed::Stock))
+        (heard, limit::taken(Timed::Stock, 0))
     }
 
     /// Waits for the answer of `start`. A process whose start raised ends by itself.
@@ -482,13 +480,14 @@ impl Shared {
         let (asks_in, asks_out) = pipe().map_err(refused)?;
         let (frames_in, frames_out) = pipe().map_err(refused)?;
         let wake = wake().map_err(refused)?;
-        let held = directory::made_in_first("file", Held::open)?;
+        let held = directory::made_in_first("file", |folder| Held::open(folder, 0))?;
         // An interrupt that comes before this reaches the new process as it forks.
         calls_stock(Some(place));
         Python::attach(|py| match fork(py, Role::Stock(place), || {}) {
             Ok(Forked::Child) => {
                 self.leaves();
-                zygote.tests.iter().chain(&zygote.frames).for_each(close);
+                let frames = zygote.seats.iter().filter_map(|seat| seat.frames.as_ref());
+                zygote.tests.iter().chain(frames).for_each(close);
                 drop((asks_out, frames_in));
                 write_to(py, held);
                 let needs = self
@@ -771,11 +770,12 @@ impl Shared {
             met: interrupt::met(),
             directory: directory.clone().into_os_string(),
             limit: by.limit,
+            seat: None,
         });
         let mut failed = false;
         let ran = zygote.until(|zygote, event| {
             match event {
-                Event::Frame(Message::Wants { wants, path }) => {
+                Event::Frame(_, Message::Wants { wants, path }) => {
                     let given = self.gives(zygote, module, (&wants, &path), by, false);
                     if let Gives::Share(share) = given {
                         // Only this line says why each later case is blocked.
@@ -788,17 +788,17 @@ impl Shared {
                         zygote.ask(&Message::Shares(share));
                     }
                 }
-                Event::Frame(Message::Loaded) => zygote.ask(&Message::Walked),
-                Event::Frame(Message::Ended(_)) => {
-                    zygote.forking = false;
+                Event::Frame(_, Message::Loaded) => zygote.ask(&Message::Walked),
+                Event::Frame(_, Message::Ended(_)) => {
+                    zygote.seats[0].forking = false;
                     return Some(true);
                 }
-                Event::Frame(Message::Unreached) | Event::Ended(..) => return Some(false),
-                Event::Frame(_) | Event::Interrupt => {}
+                Event::Frame(_, Message::Unreached) | Event::Ended(..) => return Some(false),
+                Event::Frame(..) | Event::Interrupt => {}
             }
             None
         });
-        drop(limit::taken(Timed::Test));
+        drop(limit::taken(Timed::Test, 0));
         drop(directory::remove(&directory));
         if self.stocks[at].blocks.is_some() {
             let (then, way) = if failed {

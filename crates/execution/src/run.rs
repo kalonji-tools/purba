@@ -1,15 +1,15 @@
 //! The run: purba's side of each module and of each of its tests. For each
 //! module, purba forks a zygote, which loads the module once and then forks a
 //! process for each test that purba names to it. Each process writes what it found
-//! to purba as frames, on one pipe. The code that runs in those processes is in
-//! `worker.rs`.
+//! to purba as frames, on a pipe for each case that can run at once. The code that runs in
+//! those processes is in `worker.rs`.
 //!
 //! When a Python thread other than the main one, or a process, is alive after the load,
 //! or the load left a file descriptor or a shared mapping that the zygote did not hold
 //! before it, the zygote forks no test. purba then forks a zygote that loads
 //! nothing, and each test's process loads the module before its test.
 //!
-//! purba waits in one loop, [`Zygote::until`]. A load, a case and the end of a
+//! purba waits in one loop, [`Zygote::event`]. A load, the cases that run and the end of a
 //! zygote each take what it gives, one [`Event`] at a time. Only the process of a stock
 //! that the cases of a run share has a wait of its own, in `shared.rs`.
 //!
@@ -18,6 +18,7 @@
 //! each line beside an outcome or a load. It also hands on each test that an
 //! interrupt left unreached.
 
+use std::collections::VecDeque;
 use std::fmt::Display;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read};
@@ -40,7 +41,7 @@ use crate::process::{
     Child, Forked, Held, Role, Timed, Wake, Wrote, fork, gone, lost, waiting, wake, write_to,
 };
 use crate::worker::{self, directory};
-use crate::{Module, Purba, interrupt, outcome, process};
+use crate::{Dials, Module, Purba, interrupt, outcome, process};
 
 mod shared;
 mod tree;
@@ -135,7 +136,7 @@ pub enum Handed<T> {
     /// A test that takes a stock that an earlier case left changed or
     /// unchecked, beside the words that block it. It never ran.
     Blocked(T, String),
-    /// What the last test that ran wrote, after each line of its case.
+    /// What the last test that `hand` handed on wrote, after each line of its case.
     Wrote(Wrote),
     /// What a load that passed wrote, after each of its lines, or what the module's own
     /// process wrote as it ended. `lined` says whether a line of the module stands above
@@ -152,9 +153,12 @@ pub enum Handed<T> {
 ///
 /// The path of each module starts at `root`. `folder` is the folder that the
 /// run started in, and `pythonpath` holds the folders that each load puts on
-/// `sys.path`. See [`attach`](crate::attach). `seed` is the seed of the run,
-/// which each generator that a test leaves unseeded follows. `limit` is the time limit of
-/// each load, of each end, of each call of a shared stock, and of each case that sets none.
+/// `sys.path`. See [`attach`](crate::attach). `dials` holds what the dials of execution set.
+///
+/// A module runs up to as many cases at once as `dials` says. `each` still takes them in the
+/// order of `modules`. A test that takes a stock, or that suppresses `file-changed-in-tree`,
+/// runs alone, and so does each test of a module that each test's process loads again. Once
+/// `each` breaks while cases run, `hand` interrupts them.
 ///
 /// The zygote loads the module once. When the load leaves a Python thread or a
 /// process alive, a file descriptor or a shared mapping, each test's process loads the
@@ -192,8 +196,7 @@ pub fn hand<T: Clone + Display, B>(
     root: &Path,
     folder: &Path,
     pythonpath: Vec<PathBuf>,
-    seed: u32,
-    limit: Seconds,
+    dials: Dials,
     modules: Vec<(Module, Vec<Test<T>>)>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B, bool> {
@@ -201,12 +204,17 @@ pub fn hand<T: Clone + Display, B>(
         root,
         folder,
         pythonpath,
-        seed,
-        limit,
+        dials.seed,
+        dials.limit,
         |purba: &Purba<'_>| {
             process::fill_streams();
             interrupt::counts();
-            let _guard = process::Guard::start();
+            // Under a debugger that started before purba, each case has purba's own streams.
+            let prompts = purba_kit::prompts(purba.py);
+            let most = if prompts { 1 } else { dials.cases.max(1) };
+            let seats = |tests: &Vec<Test<T>>| most.min(tests.len());
+            let largest = modules.iter().map(|(_, tests)| seats(tests)).max();
+            let _guard = process::Guard::start(largest.unwrap_or(0).max(1));
             let mut shared = Shared::new(purba);
             let mut ran = false;
             let mut blocked = Vec::new();
@@ -215,7 +223,7 @@ pub fn hand<T: Clone + Display, B>(
                     continue;
                 }
                 let path = module.path.clone();
-                match purba.zygote(&module, &mut ran, &shared) {
+                match purba.zygote(&module, seats(&tests), &mut ran, &shared) {
                     Started::Loaded(mut zygote, threads, wrote) => {
                         let (lined, interrupted) = (!threads.is_empty(), zygote.interrupted);
                         for error in threads {
@@ -227,18 +235,18 @@ pub fn hand<T: Clone + Display, B>(
                                 lined,
                                 interrupted,
                             })?;
-                            zygote.held.empty();
+                            zygote.seats[0].held.empty();
                         }
                         run(
                             purba,
                             &mut zygote,
                             &module,
-                            tests,
+                            &tests,
                             &mut blocked,
                             &mut shared,
                             &mut each,
                         )?;
-                        Held::starts();
+                        zygote.seats[0].held.starts();
                         let (past, wrote) = purba.ends(&mut zygote);
                         let lined = past.is_some();
                         if let Some(error) = past {
@@ -287,62 +295,275 @@ fn run<T: Clone + Display, B>(
     purba: &Purba<'_>,
     zygote: &mut Zygote,
     module: &Module,
-    tests: Vec<Test<T>>,
+    tests: &[Test<T>],
     blocked: &mut Vec<Changed>,
     shared: &mut Shared,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let path = module.path.clone();
-    let mut ids = Vec::new();
-    let mut tests = tests.into_iter();
-    while let Some(test) = tests.next() {
+    let alone = zygote.alone(purba, tests);
+    let ids: Vec<T> = tests.iter().map(|test| test.id.clone()).collect();
+    let mut at = 0;
+    while let Some(test) = tests.get(at) {
+        let beside_others = alone[at..].iter().take_while(|alone| !**alone).count();
+        if beside_others > 0 {
+            let some = at..at + beside_others;
+            let group = Group::new(purba, zygote, &path, &tests[some.clone()], at);
+            let ended = group.run(each)?;
+            // What they changed in the tree charges no case that runs alone.
+            zygote.walks_again();
+            if let Some((first, end)) = ended {
+                return each(ended_at(path, end, &ids[first..]));
+            }
+            at = some.end;
+            continue;
+        }
         let marks = Marks {
-            at: ids.len(),
+            at,
             label: test.id.to_string(),
             ..test.marks(blocked, purba.limit)
         };
-        ids.push(test.id.clone());
-        Held::starts();
-        let run = || zygote.run(&test.function, &marks, Some((&mut *shared, module)));
+        zygote.seats[0].held.starts();
+        let function = &test.function;
+        let run = || zygote.run(function, &marks, Some((&mut *shared, module)));
         let gave = waiting(purba.py, run);
-        let wrote = zygote.held.text();
+        let wrote = zygote.seats[0].held.text();
         match gave {
-            Gave::Ran(Ran {
-                result,
-                suppressed,
-                lines,
-                changed,
-            }) => {
-                blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test.id)));
-                each(Handed::Test(test.id.clone(), result, suppressed))?;
-                for line in lines {
-                    each(match line.charges {
-                        Step::Test => Handed::TestLine(test.id.clone(), line.error()),
-                        Step::Load => Handed::ModuleLine(path.clone(), line.error()),
-                    })?;
-                }
-                if let Some(wrote) = wrote {
-                    each(Handed::Wrote(wrote))?;
-                    zygote.held.empty();
-                }
+            Gave::Ended(end) => return each(ended_at(path, end, &ids[at..])),
+            Gave::Ran(Ran { ref changed, .. }) => {
+                blocked.extend(changed.iter().cloned().map(|stock| stock.left_by(&test.id)));
             }
-            Gave::Blocked(words) => each(Handed::Blocked(test.id, words))?,
-            Gave::Unreached => each(Handed::Unreached(test.id))?,
-            Gave::Ended(End { error, named }) => {
-                return each(Handed::Ended {
-                    path,
-                    error,
-                    named,
-                    tests: std::iter::once(test)
-                        .chain(tests)
-                        .map(|test| test.id)
-                        .collect(),
-                });
-            }
+            Gave::Blocked(_) | Gave::Unreached => {}
         }
+        hands(&path, &test.id, gave, wrote, each)?;
+        zygote.seats[0].held.empty();
         beside(shared, &ids, each)?;
+        at += 1;
     }
     ControlFlow::Continue(())
+}
+
+/// The tests `left` of the module at `path`, which no call reached since its process ended.
+fn ended_at<T: Clone>(path: FromRoot, end: End, left: &[T]) -> Handed<T> {
+    Handed::Ended {
+        path,
+        error: end.error,
+        named: end.named,
+        tests: left.to_vec(),
+    }
+}
+
+/// Hands `each` what the test `id` of the module at `path` gave, and what it `wrote`.
+fn hands<T: Clone, B>(
+    path: &FromRoot,
+    id: &T,
+    gave: Gave,
+    wrote: Option<Wrote>,
+    each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    match gave {
+        Gave::Ran(ran) => {
+            each(Handed::Test(id.clone(), ran.result, ran.suppressed))?;
+            for line in ran.lines {
+                each(match line.charges {
+                    Step::Test => Handed::TestLine(id.clone(), line.error()),
+                    Step::Load => Handed::ModuleLine(path.clone(), line.error()),
+                })?;
+            }
+            wrote.map_or(ControlFlow::Continue(()), |wrote| {
+                each(Handed::Wrote(wrote))
+            })
+        }
+        Gave::Blocked(words) => each(Handed::Blocked(id.clone(), words)),
+        // Its caller hands on each test left at once.
+        Gave::Ended(_) => ControlFlow::Continue(()),
+        Gave::Unreached => each(Handed::Unreached(id.clone())),
+    }
+}
+
+/// Tests of a module in a row that take no stock, which run side by side.
+///
+/// purba starts the next one as a case ends, and hands each on in the order of the tests.
+struct Group<'a, T> {
+    purba: &'a Purba<'a>,
+    zygote: &'a mut Zygote,
+    path: &'a FromRoot,
+    tests: &'a [Test<T>],
+    /// The place of the first of them in the module.
+    first: usize,
+    /// What each test gave, and wrote, until purba hands it on.
+    gave: Vec<Option<(Gave, Option<Wrote>)>>,
+    /// Takes what a case wrote, so that the next case of its seat starts a text of its own.
+    texts: Option<Held>,
+    /// How many tests gave something.
+    done: usize,
+    /// How many tests purba handed on.
+    shown: usize,
+    /// The seat of the case that has the debugger.
+    turn: Option<usize>,
+    /// The seat of each case that waits for it.
+    waits: Vec<usize>,
+}
+
+impl<'a, T: Clone + Display> Group<'a, T> {
+    fn new(
+        purba: &'a Purba<'a>,
+        zygote: &'a mut Zygote,
+        path: &'a FromRoot,
+        tests: &'a [Test<T>],
+        first: usize,
+    ) -> Self {
+        Self {
+            purba,
+            zygote,
+            path,
+            tests,
+            first,
+            gave: tests.iter().map(|_| None).collect(),
+            texts: None,
+            done: 0,
+            shown: 0,
+            turn: None,
+            waits: Vec::new(),
+        }
+    }
+
+    /// Runs each test. Gives the place of the first one that no call reached in the module,
+    /// when the module's process ended before it.
+    fn run<B>(
+        mut self,
+        each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+    ) -> ControlFlow<B, Option<(usize, End)>> {
+        let marks: Vec<Marks<'_>> = self
+            .tests
+            .iter()
+            .enumerate()
+            .map(|(at, test)| Marks {
+                at: self.first + at,
+                label: test.id.to_string(),
+                ..test.marks(&[], self.purba.limit)
+            })
+            .collect();
+        let mut cases: Vec<Option<(usize, Case<'_>)>> =
+            self.zygote.seats.iter().map(|_| None).collect();
+        let mut next = 0;
+        loop {
+            match self.hands_on(each) {
+                ControlFlow::Continue(None) => {}
+                ControlFlow::Continue(ended) => return ControlFlow::Continue(ended),
+                ControlFlow::Break(refused) => {
+                    self.zygote.refused = true;
+                    // The shell makes a background job ignore SIGINT.
+                    process::reached(libc::SIGTERM);
+                    return ControlFlow::Break(refused);
+                }
+            }
+            if self.shown == self.tests.len() {
+                return ControlFlow::Continue(None);
+            }
+            while next < self.tests.len() {
+                let Some(seat) = cases.iter().position(Option::is_none) else {
+                    break;
+                };
+                let (at, test) = (next, &self.tests[next]);
+                next += 1;
+                let mut case = Case::new(&test.function, &marks[at], Some(seat), None);
+                let gave = self.zygote.stops().or_else(|| {
+                    self.zygote.seats[seat].held.starts();
+                    case.starts(self.zygote)
+                });
+                match gave {
+                    None => cases[seat] = Some((at, case)),
+                    Some(gave) => {
+                        if matches!(gave, Gave::Ended(_)) {
+                            next = self.tests.len();
+                        }
+                        self.takes(at, gave, None);
+                    }
+                }
+            }
+            if cases.iter().all(Option::is_none) {
+                continue;
+            }
+            let zygote = &mut *self.zygote;
+            let event = waiting(self.purba.py, || zygote.event());
+            let of_one = match &event {
+                Event::Frame(seat, Message::Stops) => {
+                    self.waits.push(*seat);
+                    continue;
+                }
+                Event::Frame(seat, _) => Some(*seat),
+                Event::Ended(_) | Event::Interrupt => None,
+            };
+            let mut event = Some(event);
+            for (seat, running) in cases.iter_mut().enumerate() {
+                let Some((at, case)) = running else { continue };
+                let told = match of_one {
+                    Some(one) if one != seat => continue,
+                    Some(_) => event.take(),
+                    None => event.as_ref().and_then(Event::again),
+                };
+                let Some(gave) = told.and_then(|event| case.takes(self.zygote, event)) else {
+                    continue;
+                };
+                let at = *at;
+                *running = None;
+                self.waits.retain(|waits| *waits != seat);
+                if self.turn == Some(seat) {
+                    self.turn = None;
+                }
+                self.takes(at, gave, Some(seat));
+            }
+        }
+    }
+
+    /// Keeps what the test at the place `at` gave, and what its case wrote at `seat`.
+    fn takes(&mut self, at: usize, gave: Gave, seat: Option<usize>) {
+        self.done += 1;
+        let wrote = seat.and_then(|seat| {
+            let held = &self.zygote.seats[seat].held;
+            let wrote = held.text()?;
+            if self.texts.is_none() {
+                let made = directory::made_in_first("file", |folder| Held::open(folder, 0));
+                self.texts = made.ok();
+            }
+            let kept = self.texts.as_ref().map(|texts| texts.keeps(wrote));
+            held.empty();
+            kept
+        });
+        self.gave[at] = Some((gave, wrote));
+    }
+
+    /// Hands on each test that is next in the order and gave something, while no case has the
+    /// debugger. Then gives the debugger to the first case that waits for it. Gives the place
+    /// of a test that the end of the module's process left, and that end.
+    fn hands_on<B>(
+        &mut self,
+        each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+    ) -> ControlFlow<B, Option<(usize, End)>> {
+        if self.turn.is_some() {
+            return ControlFlow::Continue(None);
+        }
+        while let Some((gave, wrote)) = self.gave.get_mut(self.shown).and_then(Option::take) {
+            if let Gave::Ended(End { error, .. }) = gave {
+                // Each case that met that end is decided now.
+                let named = self.zygote.named;
+                let first = self.first + self.shown;
+                return ControlFlow::Continue(Some((first, End { error, named })));
+            }
+            hands(self.path, &self.tests[self.shown].id, gave, wrote, each)?;
+            self.shown += 1;
+        }
+        if let Some(texts) = self.texts.as_ref().filter(|_| self.shown == self.done) {
+            texts.empty();
+        }
+        if !self.waits.is_empty() {
+            let seat = self.waits.remove(0);
+            self.turn = Some(seat);
+            process::give_turn(seat, true);
+        }
+        ControlFlow::Continue(None)
+    }
 }
 
 /// Hands `each` what stands beside the outcome of no test that runs now: each line of a shared
@@ -372,40 +593,76 @@ struct Zygote {
     wake: &'static Wake,
     /// The pipe of test names, until purba asks for no further test.
     tests: Option<File>,
-    /// The pipe of frames, until it ends.
-    frames: Option<File>,
-    /// What purba read from the pipe of frames, and took no message from yet.
-    bytes: Vec<u8>,
-    /// The error of a frame that holds no message. purba trusts no frame after it.
-    unreadable: Option<Error>,
-    /// Whether the zygote forks a process that did not say yet that it started.
-    forking: bool,
+    /// Each ask for a process that waits until the zygote answered others, with its seat.
+    later: VecDeque<(usize, Message)>,
+    /// What purba holds for each case that can run at once. The zygote itself, and a case
+    /// that runs alone, have the first.
+    seats: Vec<Seat>,
     /// The wait status of the zygote, once purba reaped it.
     reaped: Option<libc::c_int>,
     /// The wait status that `Event::Ended` gave, once it did.
     ended: Option<libc::c_int>,
     /// Whether `Event::Interrupt` came.
     interrupted: bool,
-    /// Whether the line of the last case names the end of the module's
-    /// process.
+    /// Whether the line of a case names the end of the module's process.
     named: bool,
+    /// Whether purba interrupts the cases because nobody takes their lines.
+    refused: bool,
     /// The files of the folder where the run starts, once the module loaded.
     tree: Option<Tree>,
-    /// What the processes of the module write.
+}
+
+/// What purba holds for one of the cases that run at once.
+struct Seat {
+    /// The pipe of frames, until it ends.
+    frames: Option<File>,
+    /// What purba read from the pipe of frames, and took no message from yet.
+    bytes: Vec<u8>,
+    /// The error of a frame that holds no message. purba trusts no frame after it.
+    unreadable: Option<Error>,
+    /// Whether purba asked for a process, and no frame answered yet.
+    asked: bool,
+    /// Whether the zygote forks a process that did not say yet that it started.
+    forking: bool,
+    /// What the processes of the case write.
     held: Held,
+}
+
+impl Seat {
+    fn new(frames: OwnedFd, held: Held) -> Self {
+        Self {
+            frames: Some(File::from(frames)),
+            bytes: Vec::new(),
+            unreadable: None,
+            asked: false,
+            forking: false,
+            held,
+        }
+    }
 }
 
 /// What purba waits for in a zygote. The first of them to come ends the wait.
 #[derive(Debug)]
 enum Event {
-    /// A message of the zygote, of a test's process, of a reader or of a replay.
-    Frame(Message),
+    /// A message of the zygote, of a test's process, of a reader or of a replay, and the seat
+    /// that it comes from.
+    Frame(usize, Message),
     /// The module's process ended, and no process that purba reads from is left. It
-    /// holds the error of a frame that held no message, if one came, and the wait
-    /// status of the module's process.
-    Ended(Option<Error>, libc::c_int),
+    /// holds the wait status of the module's process.
+    Ended(libc::c_int),
     /// The first interrupt arrived. It comes once.
     Interrupt,
+}
+
+impl Event {
+    /// The same event for another case, when it is one of the whole run.
+    const fn again(&self) -> Option<Self> {
+        match self {
+            Self::Frame(..) => None,
+            Self::Ended(status) => Some(Self::Ended(*status)),
+            Self::Interrupt => Some(Self::Interrupt),
+        }
+    }
 }
 
 /// The end of the module's process, which a case met: its error, and whether
@@ -510,12 +767,13 @@ impl Purba<'_> {
     ///
     /// The module stops when purba cannot fork a zygote, when the load fails, or
     /// when a zygote ends before it is ready. `ran` turns true once the code of the
-    /// module ran.
-    fn zygote(&self, module: &Module, ran: &mut bool, shared: &Shared) -> Started {
+    /// module ran. The zygote has `seats` for the cases that run at once, or one when each
+    /// test's process loads the module.
+    fn zygote(&self, module: &Module, seats: usize, ran: &mut bool, shared: &Shared) -> Started {
         if interrupt::kept(self.py) {
             return Started::Unreached;
         }
-        let mut zygote = match self.forked(module, true, shared) {
+        let mut zygote = match self.forked(module, Some(seats), shared) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -550,7 +808,7 @@ impl Purba<'_> {
             let (past, wrote) = if reloads {
                 self.ends(&mut zygote)
             } else {
-                (None, zygote.held.text())
+                (None, zygote.seats[0].held.text())
             };
             threads.extend(past);
             return Started::Loaded(Box::new(zygote), threads, wrote);
@@ -558,7 +816,7 @@ impl Purba<'_> {
         let (past, wrote) = self.ends(&mut zygote);
         threads.extend(past);
         drop(zygote);
-        let mut zygote = match self.forked(module, false, shared) {
+        let mut zygote = match self.forked(module, None, shared) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -585,7 +843,7 @@ impl Purba<'_> {
     /// zygote wrote.
     fn ends(&self, zygote: &mut Zygote) -> (Option<Error>, Option<Wrote>) {
         let past = waiting(self.py, || zygote.ends());
-        (past, zygote.held.text())
+        (past, zygote.seats[0].held.text())
     }
 
     /// Waits for `zygote` to load, and gives what the load gave.
@@ -593,34 +851,50 @@ impl Purba<'_> {
         waiting(self.py, || zygote.loaded())
     }
 
-    /// Forks a zygote for `module`. With `load`, the zygote loads the module
-    /// once, and each test's process runs its test. Without it, each test's
-    /// process loads the module, then runs its test.
+    /// Forks a zygote for `module`. With `seats`, the zygote loads the module
+    /// once, and each test's process runs its test, with a seat for each case that runs at
+    /// once. Without them, each test's process loads the module, then runs its test.
     ///
     /// # Errors
     ///
     /// A project error when the operating system refused a pipe, the file for what the
     /// module writes or the fork, or when a debugger raised before it forked.
-    fn forked(&self, module: &Module, load: bool, shared: &Shared) -> Result<Zygote, Error> {
+    fn forked(
+        &self,
+        module: &Module,
+        seats: Option<usize>,
+        shared: &Shared,
+    ) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
-        let (frames_in, frames_out) = pipe().map_err(fork_error)?;
+        let (mut frames_in, mut frames_out, mut held) = (Vec::new(), Vec::new(), Vec::new());
+        for seat in 0..seats.unwrap_or(1) {
+            let (read, write) = pipe().map_err(fork_error)?;
+            frames_in.push(read);
+            frames_out.push(write);
+            let open = |folder: &Path| Held::open(folder, seat);
+            held.push(directory::made_in_first("file", open).map_err(Error::project)?);
+        }
         let wake = wake().map_err(fork_error)?;
-        let held = directory::made_in_first("file", Held::open).map_err(Error::project)?;
-        Held::starts();
+        held[0].starts();
         match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
             Forked::Child => {
                 shared.leaves();
-                write_to(self.py, held);
+                write_to(self.py, held[0].clone());
                 worker::zygote(
                     self,
                     module,
-                    load,
+                    seats.is_some(),
                     (tests_in, tests_out),
                     (frames_in, frames_out),
+                    held,
                 )
             }
-            Forked::Parent(child) => Ok(Zygote::new(child, wake, tests_out, frames_in, held)),
+            Forked::Parent(child) => {
+                let seats = frames_in.into_iter().zip(held);
+                let seats = seats.map(|(frames, held)| Seat::new(frames, held));
+                Ok(Zygote::new(child, wake, tests_out, seats.collect()))
+            }
         }
     }
 }
@@ -632,28 +906,25 @@ impl Purba<'_> {
 const LOOK: libc::c_int = 50;
 
 impl Zygote {
-    /// The zygote `child`, which purba asks on `tests`, and which it reads on
-    /// `frames`.
-    fn new(child: Child, wake: &'static Wake, tests: OwnedFd, frames: OwnedFd, held: Held) -> Self {
+    /// The zygote `child`, which purba asks on `tests`, and which it reads on the pipe of each
+    /// of `seats`.
+    fn new(child: Child, wake: &'static Wake, tests: OwnedFd, seats: Vec<Seat>) -> Self {
         Self {
             child,
             wake,
             tests: Some(File::from(tests)),
-            frames: Some(File::from(frames)),
-            bytes: Vec::new(),
-            unreadable: None,
-            forking: false,
+            later: VecDeque::new(),
+            seats,
             reaped: None,
             ended: None,
             interrupted: false,
             named: false,
+            refused: false,
             tree: None,
-            held,
         }
     }
 
-    /// purba's one loop: it hands `takes` each event, until `takes` has what it
-    /// waits for.
+    /// Hands `takes` each event of [`Zygote::event`], until `takes` has what it waits for.
     fn until<R>(&mut self, mut takes: impl FnMut(&mut Self, Event) -> Option<R>) -> R {
         loop {
             let event = self.event();
@@ -663,9 +934,9 @@ impl Zygote {
         }
     }
 
-    /// Waits for the next event. On the way, it takes the messages that every caller
-    /// takes alike: an interrupt that reached the run, and the fork and the start of a
-    /// test's process or of a replay.
+    /// purba's one loop: it waits for the next event. On the way, it takes the messages
+    /// that every caller takes alike: an interrupt that reached the run, and the fork and
+    /// the start of a test's process or of a replay.
     ///
     /// Once the module's process ended, purba reads on while the test's process
     /// runs, since that one still sends what it found. Once that one said that it started,
@@ -678,10 +949,12 @@ impl Zygote {
                 return Event::Interrupt;
             }
             match self.message() {
-                Some(Message::Kept(signum)) => interrupt::adopt(signum),
-                Some(Message::Forking) => self.forking = true,
-                Some(Message::Forked) => self.forking = false,
-                Some(message) => return Event::Frame(message),
+                // purba itself sent the one of a refused write.
+                Some((_, Message::Kept(_))) if self.refused => {}
+                Some((_, Message::Kept(signum))) => interrupt::adopt(signum),
+                Some((seat, Message::Forking)) => self.seats[seat].forking = true,
+                Some((seat, Message::Forked)) => self.seats[seat].forking = false,
+                Some((seat, message)) => return Event::Frame(seat, message),
                 None => {
                     self.reaped = self.reaped.or_else(|| self.child.ended());
                     #[cfg(target_os = "linux")]
@@ -689,24 +962,29 @@ impl Zygote {
                     // This comes before the read, so that the read finds each byte that
                     // a process wrote before its end.
                     let last = self.reaped.filter(|_| {
-                        self.frames.is_none()
+                        self.seats.iter().all(|seat| seat.frames.is_none())
                             || process::killed()
-                            || !(self.forking || process::test_runs())
+                            || !(self.seats.iter().any(|seat| seat.forking) || process::test_runs())
                     });
                     let limit = match (last, self.reaped) {
                         (Some(_), _) => 0,
                         (None, Some(_)) => LOOK,
                         (None, None) => -1,
                     };
-                    if self.wake.wait(self.frames.as_ref(), limit) {
-                        self.read();
-                    } else if let Some(status) = last {
+                    let pipes = self.seats.iter().map(|seat| seat.frames.as_ref());
+                    let sent = self.wake.wait(pipes, limit);
+                    for seat in &sent {
+                        self.read(*seat);
+                    }
+                    if let Some(status) = last.filter(|_| sent.is_empty()) {
                         // The module's process ended, so it sends no interrupt that reached
                         // another process.
-                        interrupt::adopt(process::stopped());
+                        if !self.refused {
+                            interrupt::adopt(process::stopped());
+                        }
                         if !self.interrupt_waits() {
                             self.ended = last;
-                            return Event::Ended(self.unreadable.take(), status);
+                            return Event::Ended(status);
                         }
                     }
                 }
@@ -719,30 +997,88 @@ impl Zygote {
         !self.interrupted && interrupt::first() != 0
     }
 
-    /// The next message that purba read whole, if one is left. After a frame that
-    /// holds no message, it gives none, and drops what comes. A process that still
+    /// The next message that purba read whole, if one is left, and its seat. After a frame that
+    /// holds no message, it gives none of that seat, and drops what comes. A process that still
     /// writes then never waits on a full pipe.
-    fn message(&mut self) -> Option<Message> {
-        if self.unreadable.is_none() {
-            match Message::take(&mut self.bytes)? {
-                Ok(message) => return Some(message),
-                Err(error) => self.unreadable = Some(error),
+    fn message(&mut self) -> Option<(usize, Message)> {
+        for (at, seat) in self.seats.iter_mut().enumerate() {
+            if seat.unreadable.is_none() {
+                match Message::take(&mut seat.bytes) {
+                    Some(Ok(message)) => {
+                        seat.asked = false;
+                        self.sends();
+                        return Some((at, message));
+                    }
+                    Some(Err(error)) => seat.unreadable = Some(error),
+                    None => continue,
+                }
+                self.tests = None;
             }
-            self.tests = None;
+            seat.bytes.clear();
         }
-        self.bytes.clear();
         None
     }
 
-    /// Reads what the pipe of frames holds. Once the pipe ends or fails, purba asks
+    /// Reads what the pipe of frames of `seat` holds. Once the pipe ends or fails, purba asks
     /// for no further test.
-    fn read(&mut self) {
+    fn read(&mut self, seat: usize) {
         let mut chunk = [0; 8192];
-        match self.frames.as_mut().map(|frames| frames.read(&mut chunk)) {
-            Some(Ok(length @ 1..)) => self.bytes.extend_from_slice(&chunk[..length]),
+        let seat = &mut self.seats[seat];
+        match seat.frames.as_mut().map(|frames| frames.read(&mut chunk)) {
+            Some(Ok(length @ 1..)) => seat.bytes.extend_from_slice(&chunk[..length]),
             Some(Err(error)) if error.kind() == ErrorKind::Interrupted => {}
-            _ => (self.frames, self.tests) = (None, None),
+            _ => (seat.frames, self.tests) = (None, None),
         }
+    }
+
+    /// Asks for a process of the case at `seat`, once few enough asks wait for an answer. So
+    /// purba never waits to write one while the zygote waits to write to purba.
+    fn asks(&mut self, seat: usize, message: Message) {
+        self.later.push_back((seat, message));
+        self.sends();
+    }
+
+    fn sends(&mut self) {
+        /// So many asks fit in the pipe.
+        const MOST: usize = 32;
+        while self.seats.iter().filter(|seat| seat.asked).count() < MOST
+            && let Some((seat, message)) = self.later.pop_front()
+        {
+            self.seats[seat].asked = true;
+            self.ask(&message);
+        }
+    }
+
+    /// For each of `tests`, whether it runs alone. Each one does where the zygote has one seat.
+    /// Else the zygote says which ones take a stock, as their signatures show.
+    fn alone<T>(&mut self, purba: &Purba<'_>, tests: &[Test<T>]) -> Vec<bool> {
+        let each = vec![true; tests.len()];
+        if self.seats.len() == 1 || self.ended.is_some() || interrupt::kept(purba.py) {
+            return each;
+        }
+        self.ask(&Message::Plans(
+            tests
+                .iter()
+                .map(|test| (test.function.clone(), test.case.clone()))
+                .collect(),
+        ));
+        let stocks = waiting(purba.py, || {
+            self.until(|_, event| match event {
+                Event::Frame(_, Message::Alone(stocks)) => Some(stocks),
+                Event::Ended(_) => Some(Vec::new()),
+                Event::Frame(..) | Event::Interrupt => None,
+            })
+        });
+        let suppresses = |test: &Test<T>| {
+            let mut checks = test.suppressions.iter();
+            checks.any(|(check, _)| *check == CHANGED)
+        };
+        let of_stocks = stocks.into_iter().chain(std::iter::repeat(true));
+        tests
+            .iter()
+            .zip(of_stocks)
+            .map(|(test, stock)| stock || suppresses(test))
+            .collect()
     }
 
     /// Waits for what the load gives. A zygote that loads nothing gives a load that
@@ -759,22 +1095,21 @@ impl Zygote {
         };
         self.until(|zygote, event| {
             match event {
-                Event::Frame(Message::Ready) => return Some(()),
-                Event::Frame(Message::Reloads) => {
+                Event::Frame(_, Message::Ready) => return Some(()),
+                Event::Frame(_, Message::Reloads) => {
                     load.reloads = true;
                     return Some(());
                 }
-                Event::Frame(Message::Starts) => load.ran = true,
-                Event::Frame(Message::Loaded) => load.result = Ok(()),
-                Event::Frame(Message::Error(error)) => load.result = Err(error),
-                Event::Frame(Message::Beside(line)) => load.threads.push(line.error()),
-                Event::Frame(_) | Event::Interrupt => {}
-                Event::Ended(Some(unreadable), _) if !process::killed() => {
-                    load.result = Err(unreadable);
-                    return Some(());
-                }
-                Event::Ended(_, status) => {
-                    if load.result.is_ok() && !zygote.interrupted {
+                Event::Frame(_, Message::Starts) => load.ran = true,
+                Event::Frame(_, Message::Loaded) => load.result = Ok(()),
+                Event::Frame(_, Message::Error(error)) => load.result = Err(error),
+                Event::Frame(_, Message::Beside(line)) => load.threads.push(line.error()),
+                Event::Frame(..) | Event::Interrupt => {}
+                Event::Ended(status) => {
+                    let unreadable = zygote.seats[0].unreadable.take();
+                    if let Some(unreadable) = unreadable.filter(|_| !process::killed()) {
+                        load.result = Err(unreadable);
+                    } else if load.result.is_ok() && !zygote.interrupted {
                         load.result = Err(Error::project(lost(status, "its load ended")));
                     }
                     return Some(());
@@ -782,7 +1117,7 @@ impl Zygote {
             }
             None
         });
-        if let Some(past) = limit::taken(Timed::Load)
+        if let Some(past) = limit::taken(Timed::Load, 0)
             && !past.interrupted
         {
             load.result = Err(past.error("its load"));
@@ -797,7 +1132,7 @@ impl Zygote {
         if self.ended.is_none() {
             self.until(|_, event| matches!(event, Event::Ended(..)).then_some(()));
         }
-        limit::taken(Timed::End)
+        limit::taken(Timed::End, 0)
             .filter(|past| !past.interrupted)
             .map(|past| past.error("Python's exit"))
     }
@@ -818,32 +1153,25 @@ impl Zygote {
         marks: &Marks<'_>,
         shared: Option<(&mut Shared, &Module)>,
     ) -> Gave {
-        if crate::interrupted() {
-            return Gave::Unreached;
-        }
-        if let Some(status) = self.ended {
-            return Gave::Ended(End {
-                error: Error::project(gone(status)),
-                named: self.named,
-            });
-        }
-        let mut case = Case {
-            function,
-            marks,
-            reading: None,
-            sent: Sent::nothing(Ok(0)),
-            changed: Vec::new(),
-            open: Vec::new(),
-            directory: None,
-            took: Vec::new(),
-            shared,
-            late: None,
-            began: Instant::now(),
-        };
-        if let Some(gave) = case.starts(self) {
+        let mut case = Case::new(function, marks, None, shared);
+        if let Some(gave) = self.stops().or_else(|| case.starts(self)) {
             return gave;
         }
         self.until(|zygote, event| case.takes(zygote, event))
+    }
+
+    /// What a test gives that cannot start, since an interrupt is kept or the module's process
+    /// ended.
+    fn stops(&self) -> Option<Gave> {
+        if crate::interrupted() {
+            return Some(Gave::Unreached);
+        }
+        self.ended.map(|status| {
+            Gave::Ended(End {
+                error: Error::project(gone(status)),
+                named: self.named,
+            })
+        })
     }
 
     /// Walks the tree after code of the tester that charges no case.
@@ -870,8 +1198,13 @@ impl Drop for Zygote {
     }
 }
 
+/// The check of a file that a case changed in the folder where the run starts.
+const CHANGED: &str = "file-changed-in-tree";
+
 /// A case whose process runs now: the test's own process, or a replay.
 struct Case<'a> {
+    /// The seat of the case, or `None` when no other case runs.
+    seat: Option<usize>,
     function: &'a str,
     marks: &'a Marks<'a>,
     /// What the replay that runs now reads, or `None` as the test's own process
@@ -888,7 +1221,7 @@ struct Case<'a> {
     directory: Option<PathBuf>,
     /// Each fixture that the case took, by its name.
     took: Vec<String>,
-    /// The shared stocks of the run, and the module of the case.
+    /// The shared stocks of the run, and the module of the case, when it runs alone.
     shared: Option<(&'a mut Shared, &'a Module)>,
     /// The shared stock that an earlier test changed late, until purba looked for that test.
     late: Option<(usize, Seen)>,
@@ -896,10 +1229,39 @@ struct Case<'a> {
     began: Instant,
 }
 
-impl Case<'_> {
+impl<'a> Case<'a> {
+    fn new(
+        function: &'a str,
+        marks: &'a Marks<'a>,
+        seat: Option<usize>,
+        shared: Option<(&'a mut Shared, &'a Module)>,
+    ) -> Self {
+        Self {
+            seat,
+            function,
+            marks,
+            reading: None,
+            sent: Sent::nothing(Ok(0)),
+            changed: Vec::new(),
+            open: Vec::new(),
+            directory: None,
+            took: Vec::new(),
+            shared,
+            late: None,
+            began: Instant::now(),
+        }
+    }
+
+    /// The place of what purba holds for the case.
+    fn at(&self) -> usize {
+        self.seat.unwrap_or(0)
+    }
+
     /// Asks for the test's own process. Gives what the test gave when purba can make no
     /// temporary directory for it.
     fn starts(&mut self, zygote: &mut Zygote) -> Option<Gave> {
+        // The case that had the seat before may have had the debugger.
+        process::give_turn(self.at(), false);
         let directory = match directory::make() {
             Ok(directory) => directory,
             Err(words) => {
@@ -912,7 +1274,7 @@ impl Case<'_> {
             }
         };
         let marks = self.marks;
-        zygote.ask(&Message::Test {
+        let test = Message::Test {
             function: self.function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
             blocked: marks.blocked.to_vec(),
@@ -925,7 +1287,9 @@ impl Case<'_> {
             directory: directory.clone().into_os_string(),
             limit: marks.limit,
             stop_line: marks.stop_line.to_owned(),
-        });
+            seat: self.seat,
+        };
+        zygote.asks(self.at(), test);
         self.directory = Some(directory);
         None
     }
@@ -945,38 +1309,39 @@ impl Case<'_> {
 
     /// Takes `event`. Once the outcome is decided, gives what the test gave.
     fn takes(&mut self, zygote: &mut Zygote, event: Event) -> Option<Gave> {
+        let at = self.at();
         let sent = &mut self.sent;
         match event {
-            Event::Frame(Message::Facts(found)) => sent.facts = Some(*found),
-            Event::Frame(Message::Found(found)) => sent.found = Some(found),
-            Event::Frame(Message::Refused(words)) => sent.refused = Some(words),
-            Event::Frame(Message::Taken) => sent.taken = true,
-            Event::Frame(Message::Takes(fixture)) => {
+            Event::Frame(_, Message::Facts(found)) => sent.facts = Some(*found),
+            Event::Frame(_, Message::Found(found)) => sent.found = Some(found),
+            Event::Frame(_, Message::Refused(words)) => sent.refused = Some(words),
+            Event::Frame(_, Message::Taken) => sent.taken = true,
+            Event::Frame(_, Message::Takes(fixture)) => {
                 if !self.took.contains(&fixture) {
                     self.took.push(fixture);
                 }
             }
-            Event::Frame(Message::Loaded) => {
+            Event::Frame(_, Message::Loaded) => {
                 if let Some(tree) = &mut zygote.tree {
                     tree.loaded();
                 }
                 zygote.ask(&Message::Walked);
             }
-            Event::Frame(Message::Wants { wants, path }) => self.wants(zygote, &wants, &path),
-            Event::Frame(Message::Interrupted) => sent.landed = true,
-            Event::Frame(Message::Error(error)) => sent.errors.push(error),
-            Event::Frame(Message::Beside(line)) => sent.lines.push(line),
-            Event::Frame(Message::Changed(stock)) => self.changed.push(stock),
-            Event::Frame(Message::Opens(stock)) => self.open.push(stock),
-            Event::Frame(Message::Undid(key)) => self.open.retain(|stock| stock.key != key),
-            Event::Frame(Message::Past(past)) => sent.past = Some(past),
+            Event::Frame(_, Message::Wants { wants, path }) => self.wants(zygote, &wants, &path),
+            Event::Frame(_, Message::Interrupted) => sent.landed = true,
+            Event::Frame(_, Message::Error(error)) => sent.errors.push(error),
+            Event::Frame(_, Message::Beside(line)) => sent.lines.push(line),
+            Event::Frame(_, Message::Changed(stock)) => self.changed.push(stock),
+            Event::Frame(_, Message::Opens(stock)) => self.open.push(stock),
+            Event::Frame(_, Message::Undid(key)) => self.open.retain(|stock| stock.key != key),
+            Event::Frame(_, Message::Past(past)) => sent.past = Some(past),
             Event::Interrupt => sent.arrived = true,
-            Event::Frame(Message::Ended(status)) => {
-                zygote.forking = false;
+            Event::Frame(_, Message::Ended(status)) => {
+                zygote.seats[at].forking = false;
                 sent.end = Ok(status);
                 return self.next(zygote);
             }
-            Event::Frame(Message::Unreached) => {
+            Event::Frame(_, Message::Unreached) => {
                 if self.reading.is_some() {
                     sent.arrived = true;
                     return self.next(zygote);
@@ -984,7 +1349,9 @@ impl Case<'_> {
                 drop(self.remove_directory(zygote));
                 return Some(Gave::Unreached);
             }
-            Event::Ended(unreadable, status) => {
+            Event::Frame(_, Message::Stops) => process::give_turn(at, true),
+            Event::Ended(status) => {
+                let unreadable = zygote.seats[at].unreadable.take();
                 if process::killed() {
                     // The SIGKILL can cut a frame.
                     (sent.landed, sent.arrived) = (true, true);
@@ -994,7 +1361,7 @@ impl Case<'_> {
                 sent.end = Err(status);
                 return self.next(zygote);
             }
-            Event::Frame(_) => {}
+            Event::Frame(..) => {}
         }
         None
     }
@@ -1087,9 +1454,9 @@ impl Case<'_> {
 
     /// The one line for all the files that the case changed, now that its process ended.
     /// A line that the test suppresses ends no replay.
+    /// A case that ran beside others gets none, since each of them can have changed the file.
     fn changed_files(&self, zygote: &mut Zygote) -> Option<Line> {
-        const CHANGED: &str = "file-changed-in-tree";
-        if process::killed() {
+        if process::killed() || self.seat.is_some() {
             return None;
         }
         let words = zygote.tree.as_mut()?.changed()?;
@@ -1104,11 +1471,25 @@ impl Case<'_> {
         })
     }
 
+    /// The ask for the replay that `reading` needs, with `directory` as its temporary one.
+    fn replay(&self, reading: &Reading<'_>, directory: &Path) -> Message {
+        Message::Replay {
+            function: self.function.to_owned(),
+            case: self.marks.case.map(ToOwned::to_owned),
+            index: reading.index,
+            reads: reading.reads,
+            met: interrupt::met(),
+            directory: directory.as_os_str().to_owned(),
+            limit: self.marks.limit,
+            seat: self.seat,
+        }
+    }
+
     /// Asks for the next replay that the outcome needs, now that the process that
     /// ran ended. Gives what the test gave when the outcome needs none.
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         let mut sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
-        sent.past = limit::taken(Timed::Test).or(sent.past);
+        sent.past = limit::taken(Timed::Test, self.at()).or(sent.past);
         let open = std::mem::take(&mut self.open);
         if sent.past.as_ref().is_some_and(|past| past.killed) {
             for stock in open {
@@ -1180,21 +1561,13 @@ impl Case<'_> {
                         return self.next(zygote);
                     }
                 };
-                zygote.ask(&Message::Replay {
-                    function: self.function.to_owned(),
-                    case: self.marks.case.map(ToOwned::to_owned),
-                    index: reading.index,
-                    reads: reading.reads,
-                    met: interrupt::met(),
-                    directory: directory.clone().into_os_string(),
-                    limit: self.marks.limit,
-                });
+                zygote.asks(self.at(), self.replay(&reading, &directory));
                 self.directory = Some(directory);
                 self.reading = Some(reading);
                 None
             }
             Next::Decided(decided) => {
-                zygote.named = decided.ended;
+                zygote.named |= decided.ended;
                 if let Some(module) = self.shared.as_ref().map(|(_, module)| *module) {
                     let by = self.taker(module);
                     if let Some((shared, _)) = &mut self.shared {
@@ -1427,8 +1800,10 @@ mod tests {
             wake.ring();
             sender_done.send(held).ok();
         });
-        let held = directory::made_in_first("file", Held::open).expect("a folder takes a file");
-        let zygote = Zygote::new(child, wake, tests_out.into(), frames_in, held);
+        let held = directory::made_in_first("file", |folder| Held::open(folder, 0))
+            .expect("a folder takes a file");
+        let seats = vec![super::Seat::new(frames_in, held)];
+        let zygote = Zygote::new(child, wake, tests_out.into(), seats);
         (zygote, sent)
     }
 
@@ -1458,7 +1833,7 @@ mod tests {
         let wake = wake().expect("a pipe opens");
         interrupt::native_handler(libc::SIGINT);
         let start = Instant::now();
-        assert!(!wake.wait(None, 10_000), "no frame came");
+        assert!(wake.wait(None, 10_000).is_empty(), "no frame came");
         assert!(
             start.elapsed() < Duration::from_secs(5),
             "a signal that lands just before the wait ends it"
@@ -1471,7 +1846,7 @@ mod tests {
         });
         assert_eq!(
             events,
-            ["Interrupt", "Ended(None, 0)"],
+            ["Interrupt", "Ended(0)"],
             "the loop gives the interrupt once, and then the end"
         );
     }

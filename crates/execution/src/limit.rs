@@ -92,8 +92,13 @@ const EACH: [Timed; 5] = [
     Timed::Stock,
 ];
 
+/// The clock of what is `timed`, at the seat of this process.
+fn clock(timed: Timed) -> &'static Clock {
+    process::clock(timed, process::seat())
+}
+
 fn mine() -> &'static Clock {
-    process::clock(EACH[usize::from(MINE.load(SeqCst))])
+    clock(EACH[usize::from(MINE.load(SeqCst))])
 }
 
 /// Starts the limit of what is `timed`, which this process runs from now on.
@@ -101,7 +106,7 @@ pub fn start(py: Python<'_>, timed: Timed, limit: Seconds) {
     MINE.store(timed as u8, SeqCst);
     LIMIT.store(limit.get(), SeqCst);
     if holds(py) {
-        process::clock(timed).start(pid(), limit);
+        clock(timed).start(pid(), limit);
     }
 }
 
@@ -114,7 +119,7 @@ fn holds(py: Python<'_>) -> bool {
 /// So a fork hook that hangs has a limit too.
 pub fn start_forked(py: Python<'_>, timed: Timed, child: libc::pid_t, limit: Seconds) {
     if holds(py) {
-        process::clock(timed).start_forked(child, limit);
+        clock(timed).start_forked(child, limit);
     }
 }
 
@@ -181,12 +186,13 @@ pub fn stopped_hook() -> bool {
     hooks() && asked()
 }
 
-/// Takes what the limit did to the process of what is `timed`, once that ended.
-pub fn taken(timed: Timed) -> Option<Past> {
+/// Takes what the limit did to the process of what is `timed`, of the case at `seat` when a
+/// case is, once that ended.
+pub fn taken(timed: Timed, seat: usize) -> Option<Past> {
     // A process that the tester's own SIGUSR1 ended wrote its stack too, and no later line
     // may show it.
-    let stacks = process::take_stacks();
-    let stopped = process::clock(timed).take()?;
+    let stacks = process::take_stacks(seat);
+    let stopped = process::clock(timed, seat).take()?;
     let folders = FOLDERS.lock().unwrap_or_else(PoisonError::into_inner);
     Some(Past {
         limit: stopped.limit,
@@ -263,7 +269,7 @@ static HANDLER: PyOnceLock<Py<Ask>> = PyOnceLock::new();
 #[pymethods]
 impl Ask {
     fn __call__(&self, py: Python<'_>, signum: i32, frame: &Bound<'_, PyAny>) -> PyResult<()> {
-        if !EACH.iter().any(|&timed| process::clock(timed).asked(pid())) {
+        if !EACH.iter().any(|&timed| clock(timed).asked(pid())) {
             // The tester's code sent the signal, and has no handler of its own.
             self.leave(py)?;
             py.import("_signal")?

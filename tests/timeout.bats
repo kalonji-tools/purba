@@ -46,6 +46,9 @@ runs() {
   export TMPDIR="${folder}/tmp" HOME="${folder}/home"
   local code=0
   SECONDS=0
+  if [[ "$1" == test_side_by_side ]]; then
+    export PURBA_CASES_AT_ONCE=3
+  fi
   if [[ "$1" == test_debugger* ]]; then
     PAUSE=3 typing 'c c c' purba "$2" >../out 2>../err || code=$?
   else
@@ -155,6 +158,28 @@ test_asks.py::test_ends passed
 6 cases: 2 passed, 4 timed out
 LINES
   [[ "$(<"${BATS_FILE_TMPDIR}/test_asks/caught")" == KeyboardInterrupt ]]
+}
+
+@test "each case that runs side by side has a clock of its own, and its own lines" {
+  printed test_side_by_side 4 <<'LINES'
+test_side_by_side.py::test_hangs timed out: 2 s
+    in hangs() at test_side_by_side.py:16
+    in test_hangs() at test_side_by_side.py:23
+    wrote:
+      the first one
+      the cleanup of the first one
+test_side_by_side.py::test_ends passed
+test_side_by_side.py::test_hangs_too timed out: 2 s
+    in hangs() at test_side_by_side.py:16
+    in test_hangs_too() at test_side_by_side.py:33
+    wrote:
+      the second one
+      the cleanup of the second one
+test_side_by_side.py::test_starts_later passed
+4 cases: 2 passed, 2 timed out
+LINES
+  # Each of the two that hang started before the limit of either passed.
+  diff -u - "${BATS_FILE_TMPDIR}/test_side_by_side/seen" < <(printf '%s\n' starts starts ends ends)
 }
 
 @test "a test that fails or raises after the ask is timed out, and no except Exception catches it" {
@@ -685,8 +710,9 @@ PY
   refuses "${error} --timeout ${must}: pass --timeout 60s" purba --timeout
   refuses "${error} PURBA_TIMEOUTS is no variable of purba; the nearest is PURBA_TIMEOUT" \
     env PURBA_TIMEOUTS=60s purba
-  local usage='usage: purba [--random-seed <number>] [--timeout <number>s] [--passed-output]'
-  refuses "${error} ${usage} [<query>]" purba --timeout 1s --timeout 1s
+  local usage='usage: purba [--random-seed <number>] [--timeout <number>s] '
+  usage+='[--cases-at-once <number>] [--passed-output] [<query>]'
+  refuses "${error} ${usage}" purba --timeout 1s --timeout 1s
 }
 
 @test "a wrong time limit in the project's file is a project error, and no test runs" {

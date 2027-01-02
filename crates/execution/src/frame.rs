@@ -33,6 +33,10 @@ pub enum Message {
         limit: u32,
         /// The line that the terminal shows each time that the case calls a debugger.
         stop_line: String,
+        /// The seat of the case, which says which pipe takes each message of its process. A
+        /// case that runs alone has the first one and holds `None` here, and its process can
+        /// read what purba answers.
+        seat: Option<usize>,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index`, as `reads` says. `met` says whether
@@ -47,7 +51,15 @@ pub enum Message {
         directory: OsString,
         /// The time limit of the replay, in seconds.
         limit: u32,
+        /// As for `Test`.
+        seat: Option<usize>,
     },
+    /// purba asks which of these tests, each with the name of its case, takes a stock.
+    Plans(Vec<(String, Option<String>)>),
+    /// For each test of `Plans`, whether it takes a stock.
+    Alone(Vec<bool>),
+    /// The case calls a debugger, and waits for its turn.
+    Stops,
     /// The code of the module, or of its package, runs from now on.
     Starts,
     /// The load ended, and the zygote forks each test from now on.
@@ -360,6 +372,12 @@ pub mod tests {
                 unchecked: true,
                 case: String::new(),
             }),
+            Message::Plans(vec![
+                (text("test_one"), None),
+                (text("test_one"), Some(text("few"))),
+            ]),
+            Message::Alone(vec![true, false]),
+            Message::Stops,
             Message::Undid(text("stocks:Users")),
             Message::Past(Past {
                 limit: 60,
@@ -557,6 +575,7 @@ pub mod tests {
                 met: true,
                 directory: text("/tmp/purba-XXXXXX").into(),
                 limit: 60,
+                seat: Some(1),
             },
             Message::Replay {
                 function: text("test_one"),
@@ -566,6 +585,7 @@ pub mod tests {
                 met: false,
                 directory: OsString::new(),
                 limit: 60,
+                seat: Some(1),
             },
         ]
     }
@@ -582,6 +602,7 @@ pub mod tests {
                 directory: OsString::new(),
                 limit: 60,
                 stop_line: text("test_db.py::test_one in the debugger"),
+                seat: Some(1),
             },
             Message::Test {
                 function: text("test_one"),
@@ -596,6 +617,7 @@ pub mod tests {
                 directory: text("/tmp/purba-XXXXXX").into(),
                 limit: 60,
                 stop_line: text("test_db.py::test_one in the debugger"),
+                seat: Some(1),
             },
             Message::Test {
                 function: text("test_one"),
@@ -605,6 +627,7 @@ pub mod tests {
                 directory: OsString::from_vec(b"/tmp/\xff".to_vec()),
                 limit: 60,
                 stop_line: text("test_db.py::test_one in the debugger"),
+                seat: Some(1),
             },
         ]
     }
@@ -639,7 +662,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 30;
+    const VARIANTS: usize = 33;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -648,6 +671,9 @@ pub mod tests {
         match message {
             Message::Test { .. } => "Test",
             Message::Replay { .. } => "Replay",
+            Message::Plans(_) => "Plans",
+            Message::Alone(_) => "Alone",
+            Message::Stops => "Stops",
             Message::Starts => "Starts",
             Message::Ready => "Ready",
             Message::Reloads => "Reloads",
@@ -743,6 +769,7 @@ pub mod tests {
             met: false,
             directory: OsString::new(),
             limit: 60,
+            seat: None,
         });
         let frames: [(&[u8], &str); 8] = [
             (&[], "no byte"),

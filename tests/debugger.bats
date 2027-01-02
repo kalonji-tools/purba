@@ -1376,6 +1376,103 @@ rerun: purba test_struck_at_the_prompt.py --random-seed 81
 LINES
 }
 
+@test "one case at a time has the debugger, and the lines of the others wait for it to end" {
+  unset PYTHONBREAKPOINT
+  # Each prompt stands for longer than the time limit of the case that waits for its turn.
+  PAUSE=2.5 run -1 typing 'c c c' purba --cases-at-once 2 test_turns.py
+
+  stops <<'LINES'
+test_turns.py::test_first in the debugger
+> test_turns.py test_first
+(Pdb) c
+between the stops
+test_turns.py::test_first in the debugger
+> test_turns.py test_first
+(Pdb) c
+test_turns.py::test_before passed
+test_turns.py::test_first passed
+test_turns.py::test_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      what it wrote
+test_turns.py::test_second in the debugger
+what the second one wrote
+> test_turns.py test_second
+(Pdb) c
+test_turns.py::test_second passed
+test_turns.py::test_last passed
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "the debugger goes next to the case that asked first" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c c' purba --cases-at-once 3 test_asks_in_turn.py
+
+  stops <<'LINES'
+test_asks_in_turn.py::test_first in the debugger
+> test_asks_in_turn.py test_first
+(Pdb) c
+test_asks_in_turn.py::test_first passed
+test_asks_in_turn.py::test_third in the debugger
+> test_asks_in_turn.py test_third
+(Pdb) c
+test_asks_in_turn.py::test_second in the debugger
+> test_asks_in_turn.py test_second
+(Pdb) c
+test_asks_in_turn.py::test_second passed
+test_asks_in_turn.py::test_third passed
+3 cases: 3 passed
+LINES
+}
+
+@test "a case that runs alone leaves the debugger to one case at a time after it" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c c c' purba --cases-at-once 2 test_turn_after_alone.py
+
+  stops <<'LINES'
+test_turn_after_alone.py::test_alone in the debugger
+> test_turn_after_alone.py test_alone
+(Pdb) c
+test_turn_after_alone.py::test_alone passed
+test_turn_after_alone.py::test_first in the debugger
+> test_turn_after_alone.py test_first
+(Pdb) c
+test_turn_after_alone.py::test_first in the debugger
+> test_turn_after_alone.py test_first
+(Pdb) c
+test_turn_after_alone.py::test_first passed
+test_turn_after_alone.py::test_second in the debugger
+> test_turn_after_alone.py test_second
+(Pdb) c
+test_turn_after_alone.py::test_second passed
+3 cases: 3 passed
+LINES
+}
+
+@test "an interrupt ends a case that waits for the debugger of another, and it gets no prompt" {
+  unset PYTHONBREAKPOINT
+  # `typing` gives 256 less the number of SIGTERM.
+  run -241 typing 'strike() c c' purba --cases-at-once 2 test_struck_in_turn.py
+
+  # pdb says in other words on each Python that the signal ended `strike()`.
+  last=$(tail -n 7 <<<"${output}")
+  diff -u - <(printf '%s\n' "${last##*(Pdb) c?}") <<'LINES'
+test_struck_in_turn.py::test_first interrupted
+test_struck_in_turn.py::test_waits interrupted
+    wrote:
+      the cleanup of the one that waits
+2 cases: 2 interrupted
+rerun: purba test_struck_in_turn.py --cases-at-once 2 --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  run -1 grep -F 'test_waits in the debugger' <<<"${output}"
+}
+
 @test "pdb.set_trace() stops once, though a replay runs the test for each later expectation" {
   run -0 typing 'c c c' purba test_set_trace_replays.py
 

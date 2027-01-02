@@ -35,7 +35,7 @@ use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
 use crate::frame::{Message, Share};
 use crate::limit::{self, Past};
 use crate::process::{
-    Forked, Role, Timed, clock, flush, forget_load, fork, name_stops, pid, read_again,
+    self, Child, Forked, Role, Timed, flush, forget_load, fork, name_stops, pid, read_again,
     see_debuggers, stopped, take_back, waiting,
 };
 use crate::step::{Gives, Met};
@@ -44,20 +44,53 @@ use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
 use directory::First;
 use task::Calls;
 
+/// What a zygote holds for each case that can run at once: the pipe of its frames, and the
+/// file of what it writes. The messages of the zygote itself go to the first pipe.
+struct Seats {
+    frames: Vec<File>,
+    held: Vec<process::Held>,
+}
+
+/// A process that the zygote forked for a case beside others, and that still runs.
+struct Running {
+    child: Child,
+    seat: usize,
+}
+
+impl Running {
+    /// Tells purba on `frames` that the process ended, with its `status`, or with `None` where
+    /// another part of the program took that.
+    fn ended(&self, status: Option<libc::c_int>, frames: &mut File) {
+        // purba can take the clock late, and the guard must not signal the pid of
+        // a process that ended.
+        process::clock(Timed::Test, self.seat).end(self.child.pid());
+        if status.is_none() {
+            send(frames, &Message::Taken);
+        }
+        send_kept(frames);
+        send(frames, &Message::Ended(status.unwrap_or(0)));
+    }
+}
+
+/// How often, in milliseconds, a zygote looks whether one of its children ended, when no
+/// signal says so: a fork hook of the module can take `SIGCHLD`.
+const LOOK: libc::c_int = 50;
+
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
 /// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
-/// process.
+/// process. `held` takes what each case writes.
 pub fn zygote(
     purba: &Purba<'_>,
     module: &Module,
     load: bool,
     (tests_in, tests_out): (OwnedFd, OwnedFd),
-    (frames_in, frames_out): (OwnedFd, OwnedFd),
+    (frames_in, frames_out): (Vec<OwnedFd>, Vec<OwnedFd>),
+    held: Vec<process::Held>,
 ) -> ! {
     drop((tests_out, frames_in));
     // The life of the child unwinds a panic before it reaches this frame, so
     // the error goes on a copy of the pipe.
-    let spare = frames_out.try_clone().map(File::from);
+    let spare = frames_out[0].try_clone().map(File::from);
     let payload = std::panic::catch_unwind(AssertUnwindSafe(|| {
         live_as_zygote(
             Worker::new(purba.py, purba.hook, &purba.folders, purba.seed),
@@ -65,7 +98,10 @@ pub fn zygote(
             load,
             purba.limit,
             File::from(tests_in),
-            File::from(frames_out),
+            Seats {
+                frames: frames_out.into_iter().map(File::from).collect(),
+                held,
+            },
         );
     }))
     .err();
@@ -83,10 +119,12 @@ fn live_as_zygote(
     module: &Module,
     load: bool,
     limit: Seconds,
-    mut tests: File,
-    mut frames: File,
+    tests: File,
+    mut seats: Seats,
 ) -> ! {
     let py = worker.py;
+    READERS.let_go();
+    let frames = &mut seats.frames[0];
     call_atexit(py, "_clear");
     // A Python that refuses the handler dies at the ask, so its case has no undo.
     drop(limit::arm(py));
@@ -101,7 +139,7 @@ fn live_as_zygote(
         limit::start(py, Timed::Load, limit);
         let own = pid();
         let result = catch("execution", || {
-            worker.load(module, || send(&mut frames, &Message::Starts))
+            worker.load(module, || send(frames, &Message::Starts))
         });
         if pid() != own {
             exit(0);
@@ -109,19 +147,19 @@ fn live_as_zygote(
         limit::end();
         let failed = result.is_err();
         send(
-            &mut frames,
+            frames,
             &result.map_or_else(Message::Error, |()| Message::Loaded),
         );
-        send_lines(&worker, &mut frames);
-        send_kept(&mut frames);
+        send_lines(&worker, frames);
+        send_kept(frames);
         if failed {
-            send(&mut frames, &Message::Ready);
+            send(frames, &Message::Ready);
             end(py, limit);
         }
         // When Python cannot list the threads, a fork cannot stand for this process.
         // Nor can one stand for the parent of a process that the load left alive.
         if watch::shares(py).unwrap_or(true) || worker.watch.load_left_a_process() {
-            send(&mut frames, &Message::Reloads);
+            send(frames, &Message::Reloads);
             end(py, limit);
         }
     }
@@ -133,46 +171,97 @@ fn live_as_zygote(
     // A process that a later test's process leaves before its own mark is not the load's.
     // Its limit still differs from that of purba, so purba clears it.
     watch::mark(false);
-    send(&mut frames, &Message::Ready);
+    send(frames, &Message::Ready);
     let children = Children {
         module,
         loads: !load,
         limit,
     };
-    while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
+    forks_each(worker, &children, tests, seats)
+}
+
+/// Forks a process for each test and each replay that purba asks for on `tests`. It waits for
+/// one that runs alone, and while others run it takes the next ask. Ends the zygote once purba
+/// asks for nothing further.
+fn forks_each(
+    mut worker: Worker<'_>,
+    children: &Children<'_>,
+    mut tests: File,
+    mut seats: Seats,
+) -> ! {
+    let py = worker.py;
+    let wake = process::wake().unwrap_or(&NO_WAKE);
+    let mut running: Vec<Running> = Vec::new();
+    let mut asks = true;
+    loop {
+        running.retain(|one| {
+            let status = one.child.now();
+            let runs = matches!(status, Ok(None));
+            if !runs {
+                one.ended(status.ok().flatten(), &mut seats.frames[one.seat]);
+            }
+            runs
+        });
+        if !asks && running.is_empty() {
+            process::forks_for(0, &seats.held[0]);
+            end(py, children.limit);
+        }
+        let look = if running.is_empty() { -1 } else { LOOK };
+        let asked = waiting(py, || wake.wait([asks.then_some(&tests)], look));
+        if asked.is_empty() {
+            continue;
+        }
+        let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) else {
+            asks = false;
+            continue;
+        };
         // The process of a test that waited for it died before it read this.
         if matches!(message, Message::Walked | Message::Shares(_)) {
             continue;
         }
-        let Some(request) = Request::of(message) else {
-            break;
-        };
-        // purba can ask just before the first interrupt reaches it.
-        if stopped() != 0 && !interrupt::met() {
-            send_kept(&mut frames);
-            send(&mut frames, &Message::Unreached);
+        if let Message::Plans(cases) = &message {
+            let alone = cases
+                .iter()
+                .map(|(function, case)| worker.takes_a_stock(function, case.as_deref()))
+                .collect();
+            send(&mut seats.frames[0], &Message::Alone(alone));
             continue;
         }
+        let Some(request) = Request::of(message) else {
+            asks = false;
+            continue;
+        };
+        let seat = request.seat.unwrap_or(0);
+        let frames = &mut seats.frames[seat];
+        // purba can ask just before the first interrupt reaches it.
+        if stopped() != 0 && !interrupt::met() {
+            send_kept(frames);
+            send(frames, &Message::Unreached);
+            continue;
+        }
+        process::forks_for(seat, &seats.held[seat]);
         let role = match request.way {
             Way::Test => Role::Test,
             Way::Replay(..) => Role::Replay,
         };
-        match fork(py, role, || send(&mut frames, &Message::Forking)) {
+        match fork(py, role, || send(frames, &Message::Forking)) {
             Ok(Forked::Child) => {
-                live_as_child(py, &mut worker, &children, &request, (tests, frames))
+                let own = seats.frames.swap_remove(seat);
+                drop(seats);
+                let tests = request.seat.is_none().then_some(tests);
+                live_as_child(py, &mut worker, children, &request, (tests, own))
             }
             Ok(Forked::Parent(child)) => {
                 let first = children.first(request.limit);
                 limit::start_forked(py, Timed::Test, child.pid(), first);
-                let status = waiting(py, || child.wait());
-                // purba can take the clock late, and the guard must not signal the pid of
-                // a process that ended.
-                clock(Timed::Test).end(child.pid());
-                if status.is_none() {
-                    send(&mut frames, &Message::Taken);
+                let one = Running { child, seat };
+                if request.seat.is_some() {
+                    running.push(one);
+                } else {
+                    // Its process reads what purba answers on `tests`.
+                    let status = waiting(py, || one.child.wait());
+                    one.ended(status, frames);
                 }
-                send_kept(&mut frames);
-                send(&mut frames, &Message::Ended(status.unwrap_or(0)));
             }
             Err(error) => {
                 let refusal = match request.way {
@@ -181,13 +270,15 @@ fn live_as_zygote(
                         Message::Error(Error::project(format!("purba cannot fork: {error}")))
                     }
                 };
-                send(&mut frames, &refusal);
-                send(&mut frames, &Message::Ended(0));
+                send(frames, &refusal);
+                send(frames, &Message::Ended(0));
             }
         }
     }
-    end(py, limit)
 }
+
+/// The wake of a zygote that the operating system gives no pipe. It looks each [`LOOK`].
+static NO_WAKE: process::Wake = process::Wake::none();
 
 /// What the zygote asks of a child: to run a test, or to replay it and read
 /// the expectation at an index, alone or after each one before it.
@@ -209,6 +300,7 @@ struct Request {
     limit: Seconds,
     /// The line of each stop of the case, or no text for a replay.
     stop_line: String,
+    seat: Option<usize>,
 }
 
 impl Request {
@@ -223,6 +315,7 @@ impl Request {
                 directory,
                 limit,
                 stop_line,
+                seat,
             } => Some(Self {
                 function,
                 named: case,
@@ -232,6 +325,7 @@ impl Request {
                 directory,
                 limit: Seconds::new(limit),
                 stop_line,
+                seat,
             }),
             Message::Replay {
                 function,
@@ -241,6 +335,7 @@ impl Request {
                 met,
                 directory,
                 limit,
+                seat,
             } => {
                 if met {
                     interrupt::meet();
@@ -256,6 +351,7 @@ impl Request {
                     directory,
                     limit: Seconds::new(limit),
                     stop_line: String::new(),
+                    seat,
                 })
             }
             _ => None,
@@ -305,12 +401,14 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 /// after each one before it. In place of the facts, it sends what they say of that
 /// expectation. It writes nothing to stdout or stderr, and sends no error of a
 /// thread, since the case did both once.
+///
+/// A child that runs alone reads what purba answers on `tests`.
 fn live_as_child(
     py: Python<'_>,
     worker: &mut Worker<'_>,
     children: &Children<'_>,
     request: &Request,
-    (mut tests, mut frames): (File, File),
+    (mut tests, mut frames): (Option<File>, File),
 ) -> ! {
     let Request {
         function,
@@ -321,6 +419,7 @@ fn live_as_child(
         directory,
         limit,
         stop_line,
+        ..
     } = request;
     let (way, named, limit) = (*way, named.as_deref(), *limit);
     name_stops(stop_line);
@@ -355,7 +454,7 @@ fn live_as_child(
             }
             // purba charges no case with a file that a load changed, so it walks now.
             send(&mut frames, &Message::Loaded);
-            drop(limit::still(|| waiting(py, || Message::read(&mut tests))));
+            wait_for_walk(py, tests.as_mut());
             limit::start(py, Timed::Test, limit);
             loaded?;
             // The load in the first zygote already handed on the errors of these
@@ -364,7 +463,7 @@ fn live_as_child(
         }
         // The test can fork a process, which must not keep the pipe. So the worker lets go of
         // it once purba gave the shared stocks, before the first input.
-        worker.tests.set(Some(tests));
+        worker.tests.set(tests);
         // An interrupt can land before this: in the zygote as it forks, or in a debugger
         // that follows the fork, which runs Python here.
         if interrupt::came(py) {
@@ -420,6 +519,12 @@ fn live_as_child(
     }
     flush(py);
     exit(0)
+}
+
+/// Waits until purba says on `tests` that it walked the tree. The clock of this process
+/// stands still meanwhile.
+fn wait_for_walk(py: Python<'_>, tests: Option<&mut File>) {
+    drop(limit::still(|| waiting(py, || tests.map(Message::read))));
 }
 
 /// The fixture whose code runs as fixtures calls `name`: the stock of a method, such as
@@ -504,6 +609,7 @@ fn call_atexit(py: Python<'_>, function: &str) {
 /// `atexit` function that its load registered, and writes what Python buffered.
 /// `multiprocessing` registers one that waits for its processes. It has the time `limit`.
 fn end(py: Python<'_>, limit: Seconds) -> ! {
+    process::forks_no_more();
     limit::start(py, Timed::End, limit);
     drop(watch::end_children(py));
     limit::exiting(|| call_atexit(py, "_run_exitfuncs"));
@@ -558,6 +664,11 @@ impl Forks {
         }
     }
 
+    /// Lets go of what the case held whose test runs this purba.
+    fn let_go(&self) {
+        *self.frames.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// Takes the fault of a put-back that failed, if any. `text` gives the text of the
     /// expectation at an index.
     fn not_back<'t>(&self, text: impl Fn(usize) -> &'t str) -> Vec<(&'static str, String)> {
@@ -603,6 +714,18 @@ impl Forks {
             send(frames, message);
         }
     }
+}
+
+/// Tells purba that the case of this process calls a debugger, also from a process that the
+/// test forked. Says whether a case runs here.
+pub fn stops() -> bool {
+    let held = &mut *READERS
+        .frames
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    held.as_mut()
+        .map(|(_, frames)| send(frames, &Message::Stops))
+        .is_some()
 }
 
 const HOLDS: libc::c_int = 0;
@@ -724,7 +847,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
         };
         // The reader has a clock of its own.
         let status = limit::still(|| waiting(py, || reader.wait()));
-        if let Some(past) = limit::taken(Timed::Reader) {
+        if let Some(past) = limit::taken(Timed::Reader, process::seat()) {
             *READERS.past.lock().unwrap_or_else(PoisonError::into_inner) = Some((index, past));
             break;
         }
@@ -887,6 +1010,20 @@ impl<'py> Worker<'py> {
                 .unwrap_or_else(|| "the module".as_ref());
             Error::project(format!("{} did not load", path.display()))
         })
+    }
+
+    /// Whether the test `function`, as its case `named` gives its inputs, takes a stock. One
+    /// that purba cannot plan counts as one that does, and its case then says why.
+    fn takes_a_stock(&self, function: &str, named: Option<&str>) -> bool {
+        let Ok(loaded) = self.module() else {
+            return true;
+        };
+        let (Ok(test), Ok(case)) = (loaded.module().getattr(function), self.case(named)) else {
+            return true;
+        };
+        let sync = (!loaded.test(function).is_async()).then_some(function);
+        let case = case.as_ref().map(|(name, object)| (*name, object));
+        purba_fixtures::takes_a_stock(&test, case, sync)
     }
 
     /// The name `named` beside the object that the loaded module binds to it,

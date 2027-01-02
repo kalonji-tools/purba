@@ -213,7 +213,8 @@ LINES
 @test "the flag typed twice gives the usage, which names it" {
   run -3 --separate-stderr purba --passed-output --passed-output
 
-  local usage='usage: purba [--random-seed <number>] [--timeout <number>s] [--passed-output]'
-  [[ "${stderr}" == "purba: invocation error: ${usage} [<query>]" ]] || false
+  local usage='usage: purba [--random-seed <number>] [--timeout <number>s] '
+  usage+='[--cases-at-once <number>] [--passed-output] [<query>]'
+  [[ "${stderr}" == "purba: invocation error: ${usage}" ]] || false
   [[ -z "${output}" ]]
 }
