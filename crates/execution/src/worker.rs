@@ -76,7 +76,8 @@ pub fn zygote(
     exit(125)
 }
 
-/// The zygote's life, in the child of the fork, with `worker`.
+/// The zygote's life, in the child of the fork, with `worker`. A process that the load forks
+/// and that returns from the load ends with no frame, and runs no test.
 fn live_as_zygote(
     mut worker: Worker<'_>,
     module: &Module,
@@ -98,9 +99,13 @@ fn live_as_zygote(
     if load {
         watch::start();
         limit::start(py, Timed::Load, limit);
+        let own = pid();
         let result = catch("execution", || {
             worker.load(module, || send(&mut frames, &Message::Starts))
         });
+        if pid() != own {
+            exit(0);
+        }
         limit::end();
         let failed = result.is_err();
         send(
@@ -282,8 +287,8 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 
 /// The life of a child of the zygote: a test's process, or a replay, as the `way` of its
 /// request says. Each child says that it started, loads the module when `children` says
-/// so, and sends what it found. A process that the test forks and that returns from the
-/// test ends with no frame.
+/// so, and sends what it found. A process that the load or the test forks, and that returns
+/// from it, ends with no frame.
 ///
 /// A test's process runs the test `function`, as its case `named` gives its
 /// inputs when it has one, and which a stock of `blocked` can block. `directory`
@@ -341,17 +346,17 @@ fn live_as_child(
     let result = catch("execution", || {
         if children.loads {
             let loaded = worker.load(children.module, || ());
-            // purba charges no case with a file that a load changed, so it walks now. A
-            // process that the load forked asks for no walk, and leaves the answer alone.
-            if pid() == own {
-                // A load that something stopped shows its text, and gives no error here.
-                if loaded.is_ok() && !interrupt::came(py) {
-                    forget_load(py);
-                }
-                send(&mut frames, &Message::Loaded);
-                drop(limit::still(|| waiting(py, || Message::read(&mut tests))));
-                limit::start(py, Timed::Test, limit);
+            if pid() != own {
+                exit(0);
             }
+            // A load that something stopped shows its text, and gives no error here.
+            if loaded.is_ok() && !interrupt::came(py) {
+                forget_load(py);
+            }
+            // purba charges no case with a file that a load changed, so it walks now.
+            send(&mut frames, &Message::Loaded);
+            drop(limit::still(|| waiting(py, || Message::read(&mut tests))));
+            limit::start(py, Timed::Test, limit);
             loaded?;
             // The load in the first zygote already handed on the errors of these
             // threads.
@@ -852,7 +857,7 @@ impl<'py> Worker<'py> {
                 return Err(Error::project(words));
             }
             purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
-                .map_err(|err| unloaded(py, &err, root))
+                .map_err(|err| unloaded(py, &err, self.folders))
         });
         take_back(py);
         self.loaded = match step::decide(own, met)? {
@@ -1230,15 +1235,17 @@ fn run_test<'py>(
     }))
 }
 
-/// The error of a load that raised `err`. Where a folder of `root` holds the module
-/// that the load did not find, the words of that folder follow Python's message.
-fn unloaded(py: Python<'_>, err: &PyErr, root: &Path) -> Error {
-    let raised = error(err);
-    let Some(found) = purba_assertion::missing(py, err, root) else {
-        return raised;
+/// The error of a load that raised `err`, with the lines of [`whence::of_load`] under it.
+/// Where a folder of the root holds the module that the load did not find, the words of
+/// that folder follow Python's message.
+fn unloaded(py: Python<'_>, err: &PyErr, folders: &whence::Folders) -> Error {
+    let told = purba_kit::told(err);
+    let text = match purba_assertion::missing(py, err, &folders.root) {
+        Some(found) => format!("{}; {found}", told.text),
+        None => told.text,
     };
-    let under = raised.frame().map(str::to_owned);
-    Error::project(format!("{raised}; {found}")).raised_in(under)
+    let rows = whence::of_load(py, folders, err);
+    Error::project(text).raised_in(purba_kit::under(&told.notes, rows))
 }
 
 /// What the call of `test` gave, which raised `err` or returned, and the text of

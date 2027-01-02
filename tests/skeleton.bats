@@ -376,9 +376,84 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_load.py project error: ValueError: x
+    at test_load.py:1
 test_load.py::test_one blocked: test_load.py did not load
 test_load.py::test_two blocked: test_load.py did not load
 2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a function that raises as its module loads gives each note, its call, and its own line" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' \
+    'def reset():' '    error = ValueError("x")' '    error.add_note("a note")' '    raise error' \
+    'reset()' \
+    'def test_one():' '    assert 1 == 1' >test_reset.py
+
+  run -4 --separate-stderr purba test_reset.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_reset.py project error: ValueError: x
+    a note
+    at test_reset.py:5
+    raised in reset() at test_reset.py:4
+test_reset.py::test_one blocked: test_reset.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+# A raise in a `lambda` of a test gets no such line, since the code of the test holds it.
+@test "a lambda and a generator expression that raise as their module loads give their own line" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' \
+    'halve = lambda: 1 / 0' 'halve()' 'def test_one():' '    assert 1 == 1' >test_lambda.py
+  printf '%s\n' \
+    'halves = (1 / n for n in [0])' 'list(halves)' \
+    'def test_one():' '    assert 1 == 1' >test_halves.py
+
+  run -4 --separate-stderr purba
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_halves.py project error: ZeroDivisionError: division by zero
+    at test_halves.py:2
+    raised inside the generator <genexpr>() at test_halves.py:1
+test_halves.py::test_one blocked: test_halves.py did not load
+test_lambda.py project error: ZeroDivisionError: division by zero
+    at test_lambda.py:2
+    raised in <lambda>() at test_lambda.py:1
+test_lambda.py::test_one blocked: test_lambda.py did not load
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the standard library that raises as a module loads gets no line of its own" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' \
+    'import json' 'json.loads("")' 'def test_one():' '    assert 1 == 1' >test_json.py
+  printf '%s\n' \
+    'import json' 'def read():' '    return json.loads("")' 'read()' \
+    'def test_one():' '    assert 1 == 1' >test_read.py
+
+  run -4 --separate-stderr purba
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_json.py project error: JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+    at test_json.py:2
+test_json.py::test_one blocked: test_json.py did not load
+test_read.py project error: JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+    at test_read.py:4
+    raised in read() at test_read.py:3
+test_read.py::test_one blocked: test_read.py did not load
+2 cases: 2 blocked; 2 project errors
 rerun 2 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES

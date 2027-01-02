@@ -458,6 +458,119 @@ rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 LINES
 }
 
+# Writes `test_forks.py`, whose load forks a process and waits for it to end. Each line of `$@`
+# then runs, and `child` is 0 in the forked process alone. The test logs each run of its body.
+fork_in_the_load() {
+  printf '%s\n' 'import os' 'from pathlib import Path' 'child = os.fork()' \
+    'if child:' '    os.waitpid(child, 0)' "$@" \
+    'def test_one():' '    with open("../ran", "a") as ran:' '        ran.write("ran\n")' \
+    '    got = child > 0' '    assert got is True' >test_forks.py
+}
+
+@test "a load that forks a process, and goes on in both, runs each test once, in its own process" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  fork_in_the_load
+  printf '%s\n' 'def test_two():' '    with open("../ran", "a") as ran:' \
+    '        ran.write("ran\n")' '    got = child > 0' '    assert got is True' >>test_forks.py
+
+  run -0 --separate-stderr purba test_forks.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_forks.py::test_one passed
+test_forks.py::test_two passed
+2 cases: 2 passed
+LINES
+  [[ "$(<../ran)" == $'ran\nran' ]]
+}
+
+# The pipe stays open, so the process of the case and the replay of its second expectation each
+# load the module too.
+@test "a second load that forks a process, and goes on in both, runs the test in its own alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  fork_in_the_load 'kept = os.pipe()'
+  printf '%s\n' '    assert child > 0' >>test_forks.py
+
+  run -0 --separate-stderr purba test_forks.py
+
+  [[ "${output}" == $'test_forks.py::test_one passed\n1 case: 1 passed' ]] || false
+  [[ "$(<../ran)" == $'ran\nran' ]]
+}
+
+@test "an atexit function of a load that forks a process runs once" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import atexit, os' 'def ends():' '    with open("../ended", "a") as ended:' \
+    '        ended.write("ended\n")' 'atexit.register(ends)' 'child = os.fork()' 'if child:' \
+    '    os.waitpid(child, 0)' 'def test_one():' '    assert 1 == 1' >test_forks.py
+
+  run -0 --separate-stderr purba test_forks.py
+
+  [[ "${output}" == $'test_forks.py::test_one passed\n1 case: 1 passed' ]] || false
+  [[ "$(<../ended)" == ended ]]
+}
+
+@test "a load that raises stops its module, though a process that it forked went on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  fork_in_the_load 'if child:' '    raise ValueError("closed")'
+
+  run -4 --separate-stderr purba test_forks.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_forks.py project error: ValueError: closed
+    at test_forks.py:7
+test_forks.py::test_one blocked: test_forks.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ ! -e ../ran ]]
+}
+
+@test "a second load that raises stops its test, though a process that it forked went on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  fork_in_the_load 'kept = os.pipe()' 'def closes():' '    raise ValueError("closed")' \
+    'if child and Path("../loaded").exists():' '    closes()' 'if child:' \
+    '    Path("../loaded").touch()'
+
+  run -4 --separate-stderr purba test_forks.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_forks.py::test_one project error: ValueError: closed
+    at test_forks.py:10
+    raised in closes() at test_forks.py:8
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ ! -e ../ran ]]
+}
+
+@test "a load that exits 0 stops its module, though a process that it forked went on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  fork_in_the_load 'if child:' '    os._exit(0)'
+
+  run -4 --separate-stderr purba test_forks.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_forks.py project error: its process exited 0 before its load ended
+test_forks.py::test_one blocked: test_forks.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ ! -e ../ran ]]
+}
+
+@test "a raise in a process that a load forked stops no module, and prints no line" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  fork_in_the_load 'if not child:' '    raise ValueError("closed")'
+
+  run -0 --separate-stderr purba test_forks.py
+
+  [[ "${output}" == $'test_forks.py::test_one passed\n1 case: 1 passed' ]] || false
+  [[ -z "${stderr}" ]] || false
+  [[ "$(<../ran)" == ran ]]
+}
+
 # Runs its arguments below a process that adopts each orphan, and waits for none of them.
 # The first process of a container can do that, and an orphan that ended then still has
 # its pid. It gets no orphan of a purba that adopts each one first. `prctl(36, 1)` makes
@@ -527,6 +640,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_reload.py::test_one project error: ValueError: the second load
     as purba ran the test again, for assert 2 == 2 alone
+    at test_reload.py:5
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -775,6 +889,7 @@ LINES
 
   screen_is <<'LINES'
 test_second_load.py::test_one project error: ValueError: closed
+    at test_second_load.py:11
 test_second_load.py project error: thread late raised ValueError: late
     wrote:
       Exception in thread late:

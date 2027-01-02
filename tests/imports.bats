@@ -79,9 +79,10 @@ installed() {
   export PYTHONPATH="${BATS_TEST_TMPDIR}/site"
 }
 
-# Whether the load of the module `$1`, which holds one test, printed the error `$2`.
+# Whether the load of the module `$1`, which holds one test, printed the error `$2`, and its
+# line `$3` as the one that ran.
 failed() {
-  printed "$1 project error: $2" "$1::test_one blocked: $1 did not load" \
+  printed "$1 project error: $2" "    at $1:$3" "$1::test_one blocked: $1 did not load" \
     '1 case: 1 blocked; 1 project error' \
     'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
     '--random-seed 81 repeats any random values of this run'
@@ -94,10 +95,11 @@ refused() {
     '1 case: 1 blocked; 1 project error' 'rerun 1 blocked: purba @.purba/failed.q'
 }
 
-# Whether the module `$1` lacks the module `$2`, and its line says to add the folder `$3`.
+# Whether the module `$1` lacks the module `$2`, which its first line imports, and its error
+# says to add the folder `$3`.
 lacks() {
   local found="ModuleNotFoundError: No module named '$2'; found $2 in $3"
-  failed "$1" "${found}: add \"$3\" to pythonpath under [tool.purba] of pyproject.toml"
+  failed "$1" "${found}: add \"$3\" to pythonpath under [tool.purba] of pyproject.toml" 1
 }
 
 @test "a test imports a module beside it" {
@@ -389,12 +391,97 @@ PY
   run -4 --separate-stderr purba
 
   printed 'tests/test_a.py project error: RuntimeError: no database' \
+    '    at tests/__init__.py:1' \
     'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
     'tests/test_b.py project error: RuntimeError: no database' \
+    '    at tests/__init__.py:1' \
     'tests/test_b.py::test_one blocked: tests/test_b.py did not load' \
     '2 cases: 2 blocked; 2 project errors' \
     'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
     '--random-seed 81 repeats any random values of this run'
+}
+
+@test "an outer __init__.py whose function raises gives the line of its call, and of the raise" {
+  package tests/unit
+  file tests/__init__.py <<'PY'
+def connect() -> None:
+    raise RuntimeError("no database")
+
+
+connect()
+PY
+  passing tests/unit/test_a.py
+
+  run -4 --separate-stderr purba
+
+  printed 'tests/unit/test_a.py project error: RuntimeError: no database' \
+    '    at tests/__init__.py:5' '    raised in connect() at tests/__init__.py:2' \
+    'tests/unit/test_a.py::test_one blocked: tests/unit/test_a.py did not load' \
+    '1 case: 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+@test "an imported module that raises gives the line of the import, and of the raise" {
+  file tests/helper.py <<'PY'
+def connect() -> None:
+    raise RuntimeError("no database")
+
+
+connect()
+PY
+  passing tests/test_a.py
+  printf '%s\n' '' '' 'import helper' >>tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  printed 'tests/test_a.py project error: RuntimeError: no database' \
+    '    at tests/test_a.py:6' '    raised in connect() at tests/helper.py:2' \
+    'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
+    '1 case: 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+# No line names line 5 of the test module, whose function calls the library.
+@test "a library that raises as a module loads gives the line of the library by its whole path" {
+  file ../site/shelf.py <<<$'def count() -> int:\n    raise RuntimeError("no shelf")'
+  file tests/test_a.py <<'PY'
+import shelf
+
+
+def size() -> int:
+    return shelf.count()
+
+
+SIZE = size()
+
+
+def test_one() -> None:
+    got = SIZE
+    assert got == 1
+PY
+
+  PYTHONPATH="${BATS_TEST_TMPDIR}/site" run -4 --separate-stderr purba
+
+  local library
+  library=$(cd ../site && pwd -P)
+  printed 'tests/test_a.py project error: RuntimeError: no shelf' \
+    '    at tests/test_a.py:8' "    raised in count() at ${library}/shelf.py:2" \
+    'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
+    '1 case: 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+# CPython leaves no frame of a module that it cannot compile, and its text names the line.
+@test "an imported module that CPython cannot compile gives the line of the import alone" {
+  file tests/helper.py <<<'return 1'
+  importing tests/test_a.py 'from helper import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "SyntaxError: 'return' outside function (helper.py, line 1)" 1
 }
 
 @test "an __init__.py can import its test module, but no name from it" {
@@ -407,7 +494,7 @@ PY
 
   local error="ImportError: cannot import name 'test_one' from 'name.test_a' "
   error+="($(pwd -P)/name/test_a.py)"
-  printed "name/test_a.py project error: ${error}" \
+  printed "name/test_a.py project error: ${error}" '    at name/__init__.py:1' \
     'name/test_a.py::test_one blocked: name/test_a.py did not load' \
     'whole/test_a.py::test_one passed' \
     '2 cases: 1 passed, 1 blocked; 1 project error' \
@@ -578,7 +665,7 @@ PY
   local found="ModuleNotFoundError: No module named 'helper'; found helper in one"
   found+=': add "one" to pythonpath under [tool.purba] of pyproject.toml'
   printed 'one/test_a.py::test_one passed' \
-    "two/test_b.py project error: ${found}" \
+    "two/test_b.py project error: ${found}" '    at two/test_b.py:1' \
     'two/test_b.py::test_one blocked: two/test_b.py did not load' \
     '2 cases: 1 passed, 1 blocked; 1 project error' \
     'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
@@ -902,8 +989,9 @@ PY
   local found="ModuleNotFoundError: No module named 'shop'; found shop in src"
   found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
   printed "one/test_a.py project error: ${found}" \
+    '    at one/test_a.py:1' '    raised in <module>() at one/helper.py:1' \
     'one/test_a.py::test_one blocked: one/test_a.py did not load' \
-    "two/test_b.py project error: ${found}" \
+    "two/test_b.py project error: ${found}" '    at two/__init__.py:1' \
     'two/test_b.py::test_one blocked: two/test_b.py did not load' \
     '2 cases: 2 blocked; 2 project errors' \
     'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
@@ -929,30 +1017,30 @@ PY
 
   local found="ModuleNotFoundError: No module named 'shop'; found shop in src"
   found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
-  printed "tests/test_a.py project error: ${found}" '    a note' \
+  printed "tests/test_a.py project error: ${found}" '    a note' '    at tests/test_a.py:2' \
     'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
     '1 case: 1 blocked; 1 project error' \
     'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
     '--random-seed 81 repeats any random values of this run'
 }
 
-@test "a missing module that sits nowhere in the root gets Python's line alone" {
+@test "a missing module that sits nowhere in the root gets Python's words alone" {
   importing tests/test_a.py 'from shop import value'
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'" 1
 }
 
 # `yaml.py` of the package `shop` is `shop.yaml`, so the search does not enter a package.
-@test "a missing module that sits inside a package gets Python's line alone" {
+@test "a missing module that sits inside a package gets Python's words alone" {
   package src/shop
   helper src/shop/yaml.py
   importing tests/test_a.py 'from yaml import value'
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py "ModuleNotFoundError: No module named 'yaml'"
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'yaml'" 1
 }
 
 @test "purba looks for no module in a virtual environment, node_modules or a dotted folder" {
@@ -964,26 +1052,26 @@ PY
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'" 1
 }
 
-@test "a missing module that is a folder with no __init__.py gets Python's line alone" {
+@test "a missing module that is a folder with no __init__.py gets Python's words alone" {
   helper src/shop/cart.py
   importing tests/test_a.py 'from shop.cart import value'
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'" 1
 }
 
-@test "a module that a package lacks gets Python's line alone" {
+@test "a module that a package lacks gets Python's words alone" {
   settings 'pythonpath = ["src"]'
   package src/shop
   importing tests/test_a.py 'from shop.cart import value'
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop.cart'"
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop.cart'" 1
 }
 
 @test "a ModuleNotFoundError that the module raises with no name gets its own words alone" {
@@ -998,11 +1086,11 @@ PY
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py 'ModuleNotFoundError: own words'
+  failed tests/test_a.py 'ModuleNotFoundError: own words' 1
 }
 
 # Python raises a subclass of `ModuleNotFoundError`, and looked for no module.
-@test "a distribution with no metadata gets Python's line alone" {
+@test "a distribution with no metadata gets Python's words alone" {
   package src/shop
   file tests/test_a.py <<'PY'
 from importlib.metadata import version
@@ -1017,7 +1105,7 @@ PY
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py 'PackageNotFoundError: No package metadata was found for shop'
+  failed tests/test_a.py 'PackageNotFoundError: No package metadata was found for shop' 3
 }
 
 @test "a module that catches the error of a missing module loads" {
@@ -1133,9 +1221,10 @@ PY
 
   local found="ModuleNotFoundError: No module named 'shop.sub.cart'; found shop.sub.cart in src"
   found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
-  printed "tests/test_a.py project error: ${found}" \
+  printed "tests/test_a.py project error: ${found}" '    at tests/test_a.py:1' \
     'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
     "tests/test_b.py project error: ModuleNotFoundError: No module named 'shop.absent'" \
+    '    at tests/test_b.py:1' \
     'tests/test_b.py::test_one blocked: tests/test_b.py did not load' \
     '2 cases: 2 blocked; 2 project errors' \
     'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
@@ -1203,7 +1292,7 @@ PY
   local hides='[hides-a-module] one/json.py hides the standard module json: rename one/json.py'
   printed "one/test_a.py project error: ${hides}" \
     'one/test_a.py::test_one blocked: one/test_a.py did not load' \
-    "two/test_b.py project error: ${found}" \
+    "two/test_b.py project error: ${found}" '    at two/test_b.py:1' \
     'two/test_b.py::test_one blocked: two/test_b.py did not load' \
     '2 cases: 2 blocked; 2 project errors' \
     'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
@@ -1228,5 +1317,5 @@ PY
 
   run -4 --separate-stderr purba
 
-  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'" 1
 }

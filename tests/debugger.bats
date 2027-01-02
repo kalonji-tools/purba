@@ -1334,6 +1334,7 @@ before the stop
 (Pdb) c
 after the stop
 test_load_stops_and_fails.py project error: RuntimeError: no database
+    at test_load_stops_and_fails.py:4
 test_load_stops_and_fails.py::test_one blocked: test_load_stops_and_fails.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81

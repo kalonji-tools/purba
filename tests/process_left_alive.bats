@@ -524,6 +524,7 @@ LINES
 
   prints <<'LINES' || false
 test_load_raises.py project error: ConnectionError: refused
+    at test_load_raises.py:4
 test_load_raises.py::test_one blocked: test_load_raises.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -539,6 +540,7 @@ LINES
 
   prints <<LINES || false
 test_load_raises_later.py::test_one project error: ConnectionError: refused
+    at test_load_raises_later.py:7
 test_load_raises_later.py::test_one project error: [process-left-alive] \
 the load of test_load_raises_later.py left a process alive in the case \
 (pid N: sleep 20), which is ended

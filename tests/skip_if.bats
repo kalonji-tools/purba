@@ -75,6 +75,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_reason_none.py project error: TypeError: the reason of skip_if is a NoneType, not a str
+    at test_reason_none.py:6
 test_reason_none.py::test_pipe blocked: test_reason_none.py did not load
 test_reason_none.py::test_add blocked: test_reason_none.py did not load
 2 cases: 2 blocked; 1 project error
@@ -93,6 +94,7 @@ LINES
 
     diff -u - <(printf '%s\n' "${output}") <<LINES
 ${module} project error: ValueError: the reason of skip_if is empty
+    at ${module}:6
 ${module}::test_pipe blocked: ${module} did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -109,6 +111,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_condition_none.py project error: TypeError: the condition of skip_if is a NoneType, not a bool
+    at test_condition_none.py:6
 test_condition_none.py::test_pipe blocked: test_condition_none.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -124,6 +127,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_condition_raises.py project error: ZeroDivisionError: division by zero
+    at test_condition_raises.py:6
 test_condition_raises.py::test_pipe blocked: test_condition_raises.py did not load
 test_condition_raises.py::test_add blocked: test_condition_raises.py did not load
 2 cases: 2 blocked; 1 project error
@@ -141,9 +145,10 @@ LINES
     run -4 --separate-stderr purba "${module}"
 
     [[ -z "${stderr}" ]] || false
-    # The line of the module, that of its test, and the three at the end.
-    [[ "${#lines[@]}" == 5 ]] || false
-    [[ "${lines[1]}" == "${module}::test_pipe blocked: ${module} did not load" ]] || false
+    # The two lines of the module, that of its test, and the three at the end.
+    [[ "${#lines[@]}" == 6 ]] || false
+    [[ "${lines[1]}" == "    at ${module}:"[46] ]] || false
+    [[ "${lines[2]}" == "${module}::test_pipe blocked: ${module} did not load" ]] || false
   done
   run -4 --separate-stderr purba test_reason_int.py
   [[ "${output}" == *'TypeError: the reason of skip_if is an int, not a str'* ]] || false

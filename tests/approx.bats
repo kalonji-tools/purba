@@ -71,6 +71,7 @@ LINES
 test_blocks.py::test_given::bare project error: [piece-arguments] the approx at line 9 takes no \
 tolerance, and an approx takes one, abs= or rel=
 test_blocks.py project error: TypeError: an approx takes one tolerance, abs= or rel=
+    at test_blocks.py:9
 test_blocks.py::test_healthy blocked: test_blocks.py did not load
 2 cases: 2 blocked; 2 project errors
 rerun 2 blocked: purba @.purba/failed.q --random-seed 81

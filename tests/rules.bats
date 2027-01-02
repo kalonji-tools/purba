@@ -193,12 +193,15 @@ LINES
     >test_hook_and_warning.py
   printf '%s\n' 'import sys, warnings' "${loud}" "${ids[@]}" "${one[@]}" >test_ids_and_warning.py
 
-  local pair
+  local pair count
   for pair in raise_and_hook hook_and_ids hook_and_warning ids_and_warning; do
     run -4 --separate-stderr purba "test_${pair}.py"
     [[ -z "${stderr}" ]] || false
-    # The line of the module, that of its test, and the three at the end.
-    [[ "${#lines[@]}" == 5 ]] || false
+    # The line of the module, that of its test, and the three at the end. A raise also gives
+    # the line that ran.
+    count=5
+    [[ "${pair}" != raise_and_hook ]] || count=6
+    [[ "${#lines[@]}" == "${count}" ]] || false
     printf '%s\n' "${lines[0]}" >>first.txt
   done
 
@@ -986,6 +989,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_free_id.py project error: ValueError: tool 3 is not in use
+    at test_free_id.py:3
 test_free_id.py::test_one_way blocked: test_free_id.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81

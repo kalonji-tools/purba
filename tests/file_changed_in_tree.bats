@@ -210,6 +210,7 @@ loads/test_first.py::test_next passed
 loads/test_first.py::test_makes passed
 loads/test_first.py::test_makes ${line} made made.txt: ${write}
 loads/test_raises.py::test_next project error: ValueError: a second load
+    at loads/test_raises.py:8
 loads/test_second.py::test_next passed
 loads/test_third.py::test_next passed
 loads/test_third.py::test_makes passed
@@ -285,14 +286,11 @@ LINES
 @test "a process that a load forks sends purba on no walk" {
   run -4 --separate-stderr purba test_forks.py
 
-  output=$(sed -E 's/pid [0-9]+/pid N/' <<<"${output}")
   prints <<LINES
 test_forks.py::test_makes passed
-test_forks.py::test_makes project error: [process-left-alive] the load of test_forks.py \
-left a process alive in the case (pid N: a fork of the case's process), which is ended
 test_forks.py::test_makes ${line} made made.txt: ${write}
-1 case: 1 passed; 2 project errors
-rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
 ${repeats}
 LINES
 }
