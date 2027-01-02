@@ -1,0 +1,63 @@
+approx/test_far.py differs because PLANT planted a line in it, which proves that the comparison can fail.
+CPython 3.14
+      2 DIFFERS
+    620 same
+     44 slow
+    1,17c1,2
+    57a58
+    <     assert box.name == "chest"
+DIFFERS approx/test_far.py
+DIFFERS temporary_directory/test_left.py
+    <       expected  'chest'
+    > planted
+slow async_case/test_forks.py
+slow async_case/test_stops.py
+slow cases_at_once/test_alone.py
+slow cases_at_once/test_far_ahead.py
+slow cases_at_once/test_files.py
+slow cases_at_once/test_leaves_file.py
+slow cases_at_once/test_lines_wait.py
+slow cases_at_once/test_module_two.py
+slow cases_at_once/test_order.py
+slow cases_at_once/test_reads_alone.py
+slow cases_at_once/test_refused.py
+slow cases_at_once/test_signals.py
+slow cases_at_once/test_tree.py
+slow cases_at_once/test_zygote.py
+slow debugger/test_asks_in_turn.py
+slow debugger/test_struck_in_turn.py
+slow debugger/test_turn_after_alone.py
+slow debugger/test_turns.py
+slow file_changed_in_tree/test_dies.py
+slow file_changed_in_tree/test_waits.py
+slow guard/test_load.py
+slow guard/test_runs.py
+slow shared_stock/test_late.py
+slow shared_stock/test_limits.py
+slow shared_stock/test_slow.py
+slow timeout/test_asks.py
+slow timeout/test_async_goes_on.py
+slow timeout/test_async.py
+slow timeout/test_atexit_c.py
+slow timeout/test_blocks.py
+slow timeout/test_c_code.py
+slow timeout/test_clocks.py
+slow timeout/test_comment.py
+slow timeout/test_goes_on.py
+slow timeout/test_goes_on_shared.py
+slow timeout/test_handles.py
+slow timeout/test_load_c.py
+slow timeout/test_reader.py
+slow timeout/test_reload.py
+slow timeout/test_replay.py
+slow timeout/test_side_by_side.py
+slow timeout/test_then.py
+slow timeout/test_undo.py
+slow timeout/test_writes.py
+    < test_left.py::test_fails failed
+    < test_left.py::test_passes passed
+    < test_left.py::test_passes project error: [temporary-directory-left] the case left box/key in its temporary directory TMP, and purba cannot remove it: Permission denied; remove it in the act, or unlock its folder there
+
+The module that differs: same.sh could not remove the folder that it locks. With that repaired:
+CPython 3.14
+     19 same

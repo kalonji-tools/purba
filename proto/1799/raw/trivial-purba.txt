@@ -1,0 +1,12 @@
+== 3.13: 3 cases: 3 passed
+purba   [40]  encodings/__init__:2 encodings/aliases:2 encodings/utf_8:2 purba/__init__:2 threading warnings _weakrefset types ctypes/__init__ sysconfig/__init__ struct ctypes/_endian inspect ast re/__init__ enum functools collections/__init__ keyword operator reprlib re/_compiler re/_parser re/_constants re/_casefix copyreg contextlib dis opcode _opcode_metadata importlib/__init__ linecache tokenize token typing weakref
+zygote  [3, 0]  random bisect importlib/_abc
+case    [0, 0, 0]  
+== 3.12: 3 cases: 3 passed
+purba   [51]  encodings/__init__:2 encodings/aliases:2 encodings/utf_8:2 re/__init__:2 enum:2 types:2 operator:2 functools:2 collections/__init__:2 keyword:2 reprlib:2 re/_compiler:2 re/_parser:2 re/_constants:2 re/_casefix:2 copyreg:2 purba/__init__:2 threading _weakrefset ctypes/__init__ struct ctypes/_endian inspect ast contextlib dis opcode collections/abc importlib/__init__ warnings linecache tokenize token weakref
+zygote  [3, 0]  random bisect importlib/_abc
+case    [0, 0, 0]  
+== 3.14: 3 cases: 3 passed
+purba   [38]  encodings/__init__:2 encodings/aliases:2 encodings/utf_8:2 purba/__init__:2 threading _weakrefset types ctypes/__init__ sysconfig/__init__ struct ctypes/_endian inspect annotationlib ast enum keyword dis collections/__init__ operator reprlib opcode _opcode_metadata importlib/__init__ linecache re/__init__ re/_compiler re/_parser re/_constants re/_casefix functools copyreg tokenize token weakref
+zygote  [6, 0]  random bisect warnings _py_warnings importlib/_abc contextlib
+case    [0, 0, 0]  

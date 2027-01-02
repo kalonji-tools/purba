@@ -1,0 +1,127 @@
+1989 processes under a zygote, 1447 open no .pyc
+  351 _sysconfigdata__linux_x86_64-linux-gnu e.g. async_case-test_cancelled.py async_case-test_cleans_up.py async_case-test_forks.py
+  294 textwrap                     e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  286 codeop                       e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  286 __future__                   e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  285 dataclasses                  e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  285 copy                         e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  285 _colorize                    e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  273 traceback                    e.g. cases_at_once-test_alone.py cases_at_once-test_beside_lines.py cases_at_once-test_count.py
+  210 pathlib/_os                  e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+  209 pathlib/__init__             e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+  193 glob                         e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+  192 fnmatch                      e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+   91 _compat_pickle               e.g. process_left_alive-test_load_multiprocessing.py shared_stock-test_apart.py shared_stock-test_cannot_judge.py
+   76 pickle                       e.g. process_left_alive-test_load_multiprocessing.py shared_stock-test_apart.py shared_stock-test_cannot_judge.py
+   64 warnings                     e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+   64 _py_warnings                 e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+   63 contextlib                   e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+   60 importlib/_abc               e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py cases_at_once-test_loads_thread.py
+   42 signal                       e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py debugger-test_alone.py
+   41 selectors                    e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py debugger-test_alone.py
+   41 locale                       e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py debugger-test_alone.py
+   41 subprocess                   e.g. cases_at_once-test_loads_loop.py cases_at_once-test_loads_process.py debugger-test_alone.py
+   25 shutil                       e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 compression/__init__         e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 bz2                          e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 compression/_common/__init__ e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 compression/zstd/_zstdfile   e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 compression/_common/_streams e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 compression/zstd/__init__    e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 tempfile                     e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   25 lzma                         e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   24 socket                       e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/base_tasks           e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 logging/__init__             e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/base_futures         e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/selector_events      e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/__init__             e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 concurrent/futures/_base     e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 concurrent/__init__          e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/base_events          e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/trsock               e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/log                  e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/format_helpers       e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/tasks                e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/taskgroups           e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/mixins               e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/protocols            e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 ssl                          e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/threads              e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/constants            e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/exceptions           e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 heapq                        e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/timeouts             e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 string/__init__              e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/staggered            e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/graph                e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/unix_events          e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 concurrent/futures/__init__  e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/streams              e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/base_subprocess      e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/futures              e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 base64                       e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/coroutines           e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/locks                e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/runners              e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/subprocess           e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/queues               e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/events               e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 contextvars                  e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/sslproto             e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   23 asyncio/transports           e.g. cases_at_once-test_loads_loop.py debugger-test_alone.py debugger-test_captures.py
+   22 _pyrepl/utils                e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 json/decoder                 e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 typing                       e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 pdb                          e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 json/__init__                e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 cmd                          e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 _pyrepl/trace                e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 json/encoder                 e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 pprint                       e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 json/scanner                 e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 _pyrepl/types                e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 _pyrepl/__init__             e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   22 code                         e.g. debugger-test_alone.py debugger-test_async.py debugger-test_captures.py
+   18 bdb                          e.g. debugger-test_captures.py debugger-test_counts_acts.py debugger-test_no_line_end.py
+    8 _ast_unparse                 e.g. stock-test_broken.py stock-test_built.py use-test_no_default.py
+    4 operator                     e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 encodings/aliases            e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 keyword                      e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 reprlib                      e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 _weakrefset                  e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 encodings/__init__           e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 enum                         e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 types                        e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 weakref                      e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 copyreg                      e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 re/_parser                   e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 re/_casefix                  e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 functools                    e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 re/__init__                  e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 collections/__init__         e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 re/_constants                e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 re/_compiler                 e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 linecache                    e.g. debugger-test_own.py temporary_directory-test_own.py
+    4 encodings/utf_8              e.g. debugger-test_own.py temporary_directory-test_own.py
+    2 queue                        e.g. async_case-test_forks.py async_case-test_leaves.py
+    2 concurrent/futures/thread    e.g. async_case-test_forks.py async_case-test_leaves.py
+    2 tokenize                     e.g. debugger-test_own.py
+    2 importlib/__init__           e.g. debugger-test_own.py
+    2 inspect                      e.g. debugger-test_own.py
+    2 token                        e.g. debugger-test_own.py
+    2 dis                          e.g. debugger-test_own.py
+    2 _opcode_metadata             e.g. debugger-test_own.py
+    2 ast                          e.g. debugger-test_own.py
+    2 opcode                       e.g. debugger-test_own.py
+    2 annotationlib                e.g. debugger-test_own.py
+    2 multiprocessing/popen_fork   e.g. process_left_alive-test_load_multiprocessing.py process_left_alive-test_multiprocessing.py
+    2 multiprocessing/util         e.g. process_left_alive-test_load_multiprocessing.py process_left_alive-test_multiprocessing.py
+    2 bisect                       e.g. temporary_directory-test_own.py
+    2 random                       e.g. temporary_directory-test_own.py
+    1 multiprocessing/reduction    e.g. process_left_alive-test_load_multiprocessing.py
+    1 multiprocessing/process      e.g. process_left_alive-test_load_multiprocessing.py
+    1 multiprocessing/context      e.g. process_left_alive-test_load_multiprocessing.py
+    1 multiprocessing/__init__     e.g. process_left_alive-test_load_multiprocessing.py
+    1 encodings/idna               e.g. shared_stock-test_apart.py
+    1 stringprep                   e.g. shared_stock-test_apart.py

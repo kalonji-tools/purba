@@ -129,6 +129,7 @@ fn live_as_zygote(
     // A Python that refuses the handler dies at the ask, so its case has no undo.
     drop(limit::arm(py));
     see_debuggers(py);
+    crate::proto_hold(py, "zygote");
     // Python can keep a descriptor of `/dev/urandom` as it imports `random`:
     // https://github.com/python/cpython/blob/v3.14.4/Python/bootstrap_hash.c#L329-L354
     // So this comes before the watch lists what the zygote holds. An error comes
@@ -163,6 +164,7 @@ fn live_as_zygote(
             end(py, limit);
         }
     }
+    crate::proto_hold(py, "after");
     // Each case of an async test then forks with `asyncio` imported. An error comes again
     // in the first call of a case, which hands it on.
     if worker.loaded.as_ref().is_some_and(Loaded::has_async) {

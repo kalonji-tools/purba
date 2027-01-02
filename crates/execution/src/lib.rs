@@ -157,6 +157,7 @@ pub fn attach<R>(
         let hook = watch::hook(py)
             .expect("the hook takes the place of threading.excepthook and sys.unraisablehook");
         drop(call_back(py));
+        proto_hold(py, "purba");
         let folders = whence::Folders {
             root: root.to_path_buf(),
             run: folder.to_path_buf(),
@@ -242,4 +243,22 @@ pub fn run_ended() {
 #[must_use]
 pub fn interrupted() -> bool {
     Python::try_attach(interrupt::kept).unwrap_or(false)
+}
+
+/// PROTOTYPE (#1799): imports the modules of `PURBA_PROTO_HOLD`, where `PURBA_PROTO_AT` is `at`.
+/// `module:function` also calls the function.
+pub fn proto_hold(py: Python<'_>, at: &str) {
+    if std::env::var("PURBA_PROTO_AT").is_ok_and(|now| now == at) {
+        let names = std::env::var("PURBA_PROTO_HOLD").unwrap_or_else(|_| "inspect".to_owned());
+        for name in names.split(',') {
+            let (module, function) = name.split_once(':').unwrap_or((name, ""));
+            // An error comes again in the case that imports it, which hands it on.
+            let Ok(held) = py.import(module) else {
+                continue;
+            };
+            if !function.is_empty() {
+                drop(held.call_method0(function));
+            }
+        }
+    }
 }

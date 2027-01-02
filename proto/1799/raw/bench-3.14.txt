@@ -1,0 +1,6 @@
+CPython 3.14, 5 rounds, three Pythons at once, load: 2.15 4.98 4.62
+                           1 test        100 tests       30 modules         30 raise          30 fail  10 of 3 asserts
+off                          71.0           1887.8            981.5            958.1            611.4            288.8
+purba inspect                79.7            469.8            567.1            710.0            180.7            162.3
+purba failure                83.3            487.3            571.8            354.6            205.4            159.2
+zygote inspect               69.6            451.4            928.2            664.5            174.3            139.2
